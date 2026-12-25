@@ -10,7 +10,7 @@ for durability evidence. The verification server on 8018 was stopped.
 Restart older API processes to load the new routes. Check port ownership
 before using FACTORY_API_PORT=8001.
 
-Run make check (245 offline), make db-test-up, make db-test (16 real database
+Run make check (247 offline), make db-test-up, make db-test (16 real database
 cases), make db-test-stop, make db-check, make frontend-check (23 tests) and
 make frontend-build. The dashboard still shows demo engineering activity.
 
@@ -28,3 +28,14 @@ traversal and symlink escapes with isolated fixtures. Keep planner output
 untrusted and execution disabled. No cluster work is needed. Only use
 .factory/kubeconfig and kind-tunecurrent-factory for authorized factory work.
 Obtain explicit push authorization before publishing and then verify CI.
+
+## Day 9.1 follow-up before closing live acceptance
+
+The authorized two calls are exhausted. Pending synthetic task revision
+8a778660-0c5a-42cd-a52e-6a3a49481dcd has no proposal. Preserve it. Read the
+Day 9.1 measurements. With a new live budget and adequate memory, run
+`.venv/bin/python -m scripts.plan smoke --live --persist` once to test the
+narrower schema. Compare saved content with the task revision ID, number,
+digest, job, repository and base SHA, check origin ollama and execution denial,
+then compare CLI review and stored content before and after a factory-only
+database restart. Do not count the injected fixture as live evidence.

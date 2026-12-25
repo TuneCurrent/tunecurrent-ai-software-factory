@@ -254,8 +254,36 @@ def test_rejected_smoke_reports_metrics(
 
     monkeypatch.setattr(OllamaClient, "generate", respond)
     with pytest.raises(PlanError, match="Duplicate"):
-        asyncio.run(run(Namespace(action="smoke")))
+        asyncio.run(run(Namespace(action="smoke", persist=False, correct_once=False)))
     output = capsys.readouterr().out
     report = json.loads(output)
     assert not report["validated"] and not report["persisted"]
     assert report["tokens_per_second"] == 6 and "Regression" not in output
+
+
+@pytest.mark.parametrize("recover", [True, False])
+def test_smoke_correction(monkeypatch: pytest.MonkeyPatch, recover: bool) -> None:
+    from factory.llm.models import GenerateResponse
+    from scripts.plan import smoke
+
+    systems = []
+
+    async def respond(self: OllamaClient, request: GenerateRequest) -> GenerateResponse:
+        schema = json.loads(json.dumps(request.format))
+        fields = schema["$defs"]["Step"]["properties"]
+        assert schema["properties"]["assumptions"]["maxItems"] == 1
+        assert fields["operation"]["enum"] == ["read_code"]
+        assert "update implementation" not in fields["intent"]["enum"]
+        assert fields["paths"]["items"]["enum"] == ["parser.py"]
+        systems.append(request.system or "")
+        raw = draft() if recover and len(systems) == 2 else draft(steps=[step(criteria=[1, 1])])
+        return GenerateResponse(model="qwen4:latest", done=True, done_reason="stop", response=raw)
+
+    monkeypatch.setattr(OllamaClient, "generate", respond)
+    if recover:
+        asyncio.run(smoke(Settings(), False, True))
+    else:
+        with pytest.raises(PlanError, match="duplicate.steps.criteria"):
+            asyncio.run(smoke(Settings(), False, True))
+    assert len(systems) == 2 and "exactly one step" in systems[0]
+    assert "duplicate.steps.criteria" in systems[1] and "parser.py" not in systems[1]

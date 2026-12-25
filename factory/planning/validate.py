@@ -63,20 +63,21 @@ def references(spec: Specification, evidence: tuple[Match, ...]) -> tuple[Citati
     return tuple(result)
 
 
-def unique(items: tuple[object, ...]) -> None:
+def unique(field: str, items: tuple[object, ...]) -> None:
     if len(items) != len(set(items)):
-        raise PlanError("Duplicate plan entries")
+        raise PlanError(f"Duplicate plan entries (duplicate.{field})")
 
 
 def ordered(draft: Draft, spec: Specification, count: int) -> tuple[Step, ...]:
-    unique(draft.assumptions)
-    unique(draft.risks)
+    unique("assumptions", draft.assumptions)
+    unique("risks", draft.risks)
     by_id = {s.id: s for s in draft.steps}
-    unique(tuple(s.id for s in draft.steps))
+    unique("steps.id", tuple(s.id for s in draft.steps))
     unique(
+        "steps.content",
         tuple(
             (s.operation, s.intent, frozenset(s.paths), frozenset(s.criteria)) for s in draft.steps
-        )
+        ),
     )
     changed: set[str] = set()
     seen: set[int] = set()
@@ -84,10 +85,12 @@ def ordered(draft: Draft, spec: Specification, count: int) -> tuple[Step, ...]:
     cited: set[int] = set()
     graph: TopologicalSorter[str] = TopologicalSorter()
     for s in draft.steps:
-        for items in (s.paths, s.depends_on, s.verification, s.criteria, s.sources):
-            unique(items)
-        if s.operation not in spec.operations or s.intent not in INTENTS[s.operation]:
-            raise PlanError("Operation or intent outside task scope")
+        for field in ("paths", "depends_on", "verification", "criteria", "sources"):
+            unique(f"steps.{field}", getattr(s, field))
+        if s.operation not in spec.operations:
+            raise PlanError("scope.steps.operation")
+        if s.intent not in INTENTS[s.operation]:
+            raise PlanError("scope.steps.intent")
         if set(s.paths) - set(spec.paths) or set(s.verification) - set(spec.verification):
             raise PlanError("Path or verification outside task scope")
         if set(s.depends_on) - by_id.keys() or s.id in s.depends_on:

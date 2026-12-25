@@ -55,3 +55,12 @@ One authorized cold Qwen4 smoke completed generation in 24.57 s including
 CLI overhead. Duplicate validation blocked persistence. Added rejection
 metrics and a uniqueness instruction. Updated make check passed 245 offline
 tests. No second live call was made.
+
+## Day 9.1 — Live acceptance open
+
+Two warm calls failed independent validation (duplicate assumptions, then
+operation/intent scope). No live proposal was saved. Added opt-in synthetic
+persistence, a single opt-in correction and tighter synthetic schema constraints.
+make check passed 247 offline tests, make db-test passed 16 and make db-check
+found no drift. Frontend checks passed 23 tests and the production build.
+See [measurements](specs/day-09.md#day-91--live-acceptance-still-open).

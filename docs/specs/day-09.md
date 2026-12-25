@@ -42,3 +42,27 @@ No proposal was persisted or retried. Ollama showed 24 GB, 100% GPU, MLX,
 10,238.44 to 14,534.56 MiB. The original CLI omitted token and duration
 metrics on rejection. A subsequent offline-tested change preserves those
 metrics and asks for unique entries. Live success remains unverified.
+
+## Day 9.1 — Live acceptance still open
+
+Ran `.venv/bin/python -m scripts.plan smoke --live --persist --correct-once`
+with warm qwen4:latest on MLX, 100% GPU, 24 GB loaded, 8192 context. The
+previous generic duplicate message cannot identify the original field.
+This run measured time around each client call. Durations below are seconds.
+
+| Attempt | Wall | Load | Prompt eval | Output eval | Prompt tokens | Output tokens | Tokens/s | Rejection |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Initial | 4.126 | 0.00428 | 1.446 | 2.653 | 417 | 81 | 30.53 | duplicate.assumptions |
+| Correction | 5.538 | 0.00060 | 1.054 | 4.478 | 438 | 148 | 33.05 | Operation or intent outside task scope |
+
+Free memory reported by memory_pressure went from 33% to 32%. Swap used
+went from 13,484.88 to 13,468.88 MiB. Neither response passed. Only the
+synthetic pending task and creation history were added. The original mocked
+proposal remained the sole plan. Restarting Compose db preserved its CLI
+review and all post-run table fingerprints. No live proposal was retrieved.
+
+After both calls, split operation and intent diagnostics and narrow the
+synthetic decoding schema to one assumption, risk and step with the task's
+operation, compatible intents, path, verification and criterion. The earlier
+combined check cannot distinguish which field failed. No third call was made.
+The revised schema is offline-tested only. Recheck live before closing acceptance.

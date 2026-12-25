@@ -106,7 +106,19 @@ async def propose(
     async with sessions.begin() as db:
         spec = await current(db, key)
     # Never hold a database transaction or lock while waiting for inference.
-    plan, _ = await generate(client, key, spec, max_tokens, evidence)
+    response = await client.generate(request_for(spec, evidence, max_tokens))
+    return await save_response(sessions, key, spec, response, evidence, client.injected_transport)
+
+
+async def save_response(
+    sessions: async_sessionmaker[AsyncSession],
+    key: Binding,
+    spec: Specification,
+    response: GenerateResponse,
+    evidence: tuple[Match, ...],
+    injected: bool,
+) -> Plan:
+    plan = validated_response(response, key, spec, evidence, injected)
     async with sessions.begin() as db:
         await Jobs(db).get(key.job_id, lock=True)
         if await current(db, key) != spec:

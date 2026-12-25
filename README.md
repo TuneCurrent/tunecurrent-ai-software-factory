@@ -193,7 +193,7 @@ Use the local fixture ID in the handoff only on the original development volume.
 
 The next two commands each request **one live local generation**. Run individually
 only with explicit approval and memory headroom. Check `memory_pressure -Q`,
-`sysctl vm.swapusage` and `ollama ps` first. Smoke uses synthetic input and never
+`sysctl vm.swapusage` and `ollama ps` first. By default smoke uses synthetic input and never
 persists. For generate, take the job UUID and current revision's id, number and
 digest from the Day 8 task API and choose a fresh proposal UUID. Save that ID
 for review. A validated, still-current proposal is the only write.
@@ -206,3 +206,10 @@ for review. A validated, still-current proposal is the only write.
 
 No execution or approval follows. See [verification](docs/specs/day-09.md)
 and [planning boundaries](docs/adr/0005-planning.md).
+
+Only synthetic smoke accepts `--persist` and `--correct-once`. The first creates
+a fresh pending synthetic task even on failure and saves a proposal only after
+validation and a locked freshness check. The second permits one additional
+sequential generation on validation failure with sanitized feedback. Reserve
+memory and authorization for both calls before enabling correction. Normal
+generation remains single-shot. See the Day 9.1 results before repeating.
