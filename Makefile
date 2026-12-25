@@ -39,3 +39,15 @@ ollama-check:
 .PHONY: ollama-smoke
 ollama-smoke:
 	$(BIN)/python -m scripts.ollama_smoke
+
+.PHONY: frontend-install frontend-dev frontend-check frontend-build
+frontend-install:
+	npm --prefix frontend ci
+frontend-dev:
+	npm --prefix frontend run dev
+frontend-check:
+	npm --prefix frontend run lint
+	npm --prefix frontend run typecheck
+	npm --prefix frontend test
+frontend-build:
+	npm --prefix frontend run build

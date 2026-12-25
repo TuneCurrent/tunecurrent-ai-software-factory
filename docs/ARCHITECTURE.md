@@ -50,3 +50,17 @@ while queued owns no permit. No fairness or cross-process exclusion is implied.
 Keep one inference process until a shared coordinator can enforce a single
 slot across workers and replicas. Future workflows own bounded, idempotent
 retry policies. The client makes a single attempt. See [usage](OLLAMA.md#day-3-client).
+
+## Day 4 dashboard
+
+The Vite single-page app uses React Router, strict TypeScript, Tailwind's
+Vite plugin, a local shadcn/ui Card, Lucide and self-hosted Inter. Lightweight
+SVG charts use typed fixtures in frontend/src/data.ts. Filters belong to the
+jobs page. Only the theme preference persists in browser local storage.
+No browser requests reach FastAPI, GitHub or Ollama. Future static hosting
+must route deep links to index.html.
+
+Day 5 should proxy same-origin health reads through Vite to local FastAPI.
+GET /healthz and /readyz describe the API only. Use a separate bounded
+backend metadata check for model availability. Display unknown and unavailable
+states independently and keep synthetic jobs visibly labeled.

@@ -17,3 +17,8 @@ and all 14 offline tests passed. See [Day 2](specs/day-02.md).
 2026-12-25 · Day 3 complete offline. Typed HTTPX generation, shared process
 gate, bounded settings and manual smoke target added. 49 tests passed.
 Skipped live generation due to swap usage. See [Day 3](specs/day-03.md).
+
+2026-12-25 · Day 4 dashboard shell complete. Seven demo routes, local themes,
+responsive navigation, filters and a separate Node CI job added. Nine frontend
+tests and 49 Python tests passed locally. Production build and Chrome preview
+verified. See [Day 4](specs/day-04.md). Live status is deferred to Day 5.

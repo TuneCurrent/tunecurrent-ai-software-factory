@@ -48,3 +48,21 @@ The async [Ollama client](docs/OLLAMA.md#day-3-client) is available to Python
 callers. The API exposes no generation route. Use `make ollama-check` for
 metadata only. After checking memory and swap, `make ollama-smoke` deliberately
 loads the model for one short request. Neither runs during `make check`.
+
+## Dashboard preview
+
+Use Node 24 or 26 and npm. From the repository root run
+
+```sh
+make frontend-install
+make frontend-dev
+```
+
+Open [localhost:5173](http://localhost:5173). Vite binds only to localhost.
+No Python server or model is needed. Use the header button to switch themes.
+All metrics, jobs, repositories and logs are samples. The dashboard makes no
+service requests. See the [route guide](docs/specs/day-04.md).
+
+Run `make frontend-check` for lint, strict type checking and component tests,
+then `make frontend-build` for the production bundle in `frontend/dist`.
+Run `make check` separately for Python. CI runs both suites independently.
