@@ -38,3 +38,8 @@ The dashboard remains on demo jobs. No model or cluster work was performed.
 17.12, pgvector 0.8.2 and Alembic 0002 retained Day 6 history. Four synthetic
 vectors survived restart and replay. Local embedding HTTP behavior was tested
 with mocks only. See [Day 7](specs/day-07.md).
+
+2026-12-25 · Day 8 complete. Verified migration 0003 with matching fingerprints
+on all five pre-existing tables. Local development decisions survived API and
+database restarts. No authenticated approval or execution exists. The dashboard
+retains demo jobs. See [Day 8](specs/day-08.md).

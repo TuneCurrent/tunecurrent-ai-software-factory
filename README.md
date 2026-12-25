@@ -141,3 +141,42 @@ Run `make check`, then `make db-test-up`, `make db-test` and `make db-test-stop`
 for offline and isolated database checks. The optional local embedding model
 requires separate approval. See [Day 7](docs/specs/day-07.md) and
 [ADR 0003](docs/adr/0003-vector-provenance.md).
+
+## Local task revisions and approval records
+
+After the database setup above, run `make db-migrate` and `make db-check`
+and restart the local API. Revision 0003 adds record-only development
+approvals. Anyone with local API access can supply an actor label. It proves
+no identity, and every response denies execution. Do not send secrets, source
+files, prompts or model output. The dashboard still shows demo jobs.
+
+### Synthetic example with curl and jq
+
+This writes a sample job, two revisions and an unverified decision on port
+8001. The last request deliberately uses the old revision and should return 409.
+
+```sh
+api=http://127.0.0.1:8001/api/jobs
+job=$(curl -fsS "$api" --json '{"title":"Synthetic task","description":"Example only","repository":"example/demo"}' | jq -r .id)
+base="$api/$job"
+submit_example() {
+  jq -n --arg id "$job" --argjson n "$1" --arg objective "$2" '{
+    expected_revision:$n, specification:{
+      job_id:$id, objective:$objective, acceptance_criteria:["List findings"],
+      repository:"example/demo", base_sha:("a"*40), paths:["docs/demo.md"],
+      operations:["read_code"], verification:["manual_review"],
+      resources:{duration_seconds:60,memory_mib:128,output_bytes:1024,file_changes:0}
+    }}' | curl -fsS "$base/task-revisions" --json @-
+}
+first=$(submit_example 0 "Review documentation")
+second=$(submit_example 1 "Review the example section")
+record_example() {
+  echo "$1" | jq '{expected_revision:.number,revision_id:.id,digest,
+    decision:"approved",actor_label:"SyntheticReviewer"}' |
+    curl -sS -w '\nHTTP %{http_code}\n' "$base/approvals" --json @-
+}
+record_example "$second"
+record_example "$first"
+```
+
+See [Day 8 contracts](docs/specs/day-08.md) and [ADR 0004](docs/adr/0004-task-approvals.md).

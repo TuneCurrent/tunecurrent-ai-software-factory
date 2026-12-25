@@ -96,3 +96,11 @@ Alpine base and adds revision-scoped chunks. Search is exact and attributed.
 Only synthetic data has been indexed. No frontend, public route, background
 job or autonomous repository access exists. See [ADR 0003](adr/0003-vector-provenance.md)
 and the [preservation evidence](specs/day-07.md).
+
+## Day 8 task contracts
+
+factory/contracts.py validates specifications and provides a pure, always
+execution-denying assessment. factory/tasks.py serializes mutations on the
+job row under caller-owned transactions. Revision 0003 adds task_revisions,
+task_approval_states and task_decisions. The existing job lifecycle is
+independent. Local decisions have no verified principal. See [ADR 0004](adr/0004-task-approvals.md).
