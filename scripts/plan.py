@@ -16,7 +16,7 @@ from factory.database import engine_for
 from factory.jobs import InvalidTransition, MissingRecord
 from factory.llm.client import OllamaClient, OllamaError
 from factory.planning.models import Binding
-from factory.planning.service import generate, propose, review
+from factory.planning.service import propose, request_for, review, validated_response
 from factory.planning.validate import PlanError
 
 
@@ -50,21 +50,29 @@ async def run(args: argparse.Namespace) -> None:
         key, spec = synthetic()
         async with OllamaClient(settings) as client:
             start = monotonic()
-            _, metrics = await generate(client, key, spec, limit)
+            metrics = await client.generate(request_for(spec, (), limit))
+            elapsed = monotonic() - start
+            failure = None
+            try:
+                validated_response(metrics, key, spec, (), client.injected_transport)
+            except PlanError as exc:
+                failure = exc
             print(
                 json.dumps(
                     dict(
-                        wall_seconds=monotonic() - start,
+                        wall_seconds=elapsed,
                         load_ns=metrics.load_duration,
                         evaluation_ns=metrics.eval_duration,
                         prompt_tokens=metrics.prompt_eval_count,
                         output_tokens=metrics.eval_count,
                         tokens_per_second=metrics.tokens_per_second,
-                        validated=True,
+                        validated=failure is None,
                         persisted=False,
                     )
                 )
             )
+            if failure is not None:
+                raise failure
         return
     engine = engine_for(settings)
     sessions = async_sessionmaker(engine)

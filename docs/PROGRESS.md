@@ -50,3 +50,8 @@ Added manual generation and review, independent scope and dependency checks
 and Alembic 0004. All 283 local tests passed across three suites. The original
 volume retained every prior row and a mocked proposal survived a restart.
 [Verification details](specs/day-09.md) distinguish this fixture from live inference.
+
+One authorized cold Qwen4 smoke completed generation in 24.57 s including
+CLI overhead. Duplicate validation blocked persistence. Added rejection
+metrics and a uniqueness instruction. Updated make check passed 245 offline
+tests. No second live call was made.

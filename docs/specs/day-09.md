@@ -19,7 +19,7 @@ attempt. Never automatically retry or print model payloads.
 
 ## Verification on the development host
 
-- make check passed Ruff, formatting, strict mypy and 244 offline tests.
+- make check passed Ruff, formatting, strict mypy and 245 offline tests.
   The 16 database tests skipped offline passed separately with make db-test.
   Mock transports covered schema forwarding, injection, failure, cancellation,
   gate recovery, scope, dependency validation and task changes during generation.
@@ -31,6 +31,14 @@ attempt. Never automatically retry or print model payloads.
   review output and prior data fingerprints after restarting only Compose db.
   Both matched. No approval changes.
 - make frontend-check passed 23 tests. make frontend-build succeeded.
-- No live model call was authorized. ollama ps was empty, memory_pressure -Q
-  reported 85% free and swap usage was about 11,093 MiB. Live schema support,
-  latency, load time, token counts and throughput remain unmeasured.
+
+## Authorized live smoke
+
+One cold local run of `scripts.plan smoke --live` took 24.570 seconds including
+CLI startup. qwen4:latest (8669a5d169d3, 35 GB installed) returned structured
+JSON that passed Draft parsing but failed independent duplicate validation.
+No proposal was persisted or retried. Ollama showed 24 GB, 100% GPU, MLX,
+8192 context. Reported free memory went from 86% to 30% and swap used from
+10,238.44 to 14,534.56 MiB. The original CLI omitted token and duration
+metrics on rejection. A subsequent offline-tested change preserves those
+metrics and asks for unique entries. Live success remains unverified.

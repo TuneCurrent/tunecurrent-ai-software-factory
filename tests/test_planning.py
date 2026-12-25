@@ -232,3 +232,30 @@ def test_one_call_then_gate_recovery(
 
     asyncio.run(run())
     assert list(tmp_path.iterdir()) == [source] and source.read_text() == "# unchanged"
+
+
+def test_rejected_smoke_reports_metrics(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from argparse import Namespace
+
+    from factory.llm.models import GenerateResponse
+    from scripts.plan import run
+
+    async def respond(self: OllamaClient, request: GenerateRequest) -> GenerateResponse:
+        return GenerateResponse(
+            model="qwen4:latest",
+            response=draft(risks=["Regression"] * 2),
+            done=True,
+            done_reason="stop",
+            eval_count=12,
+            eval_duration=2_000_000_000,
+        )
+
+    monkeypatch.setattr(OllamaClient, "generate", respond)
+    with pytest.raises(PlanError, match="Duplicate"):
+        asyncio.run(run(Namespace(action="smoke")))
+    output = capsys.readouterr().out
+    report = json.loads(output)
+    assert not report["validated"] and not report["persisted"]
+    assert report["tokens_per_second"] == 6 and "Regression" not in output
