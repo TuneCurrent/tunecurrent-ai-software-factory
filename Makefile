@@ -11,10 +11,10 @@ setup:
 test:
 	$(BIN)/python -m pytest -q
 lint:
-	$(BIN)/ruff check factory tests
-	$(BIN)/ruff format --check factory tests
+	$(BIN)/ruff check factory scripts tests
+	$(BIN)/ruff format --check factory scripts tests
 typecheck:
-	$(BIN)/mypy factory tests
+	$(BIN)/mypy factory scripts tests
 run:
 	$(BIN)/uvicorn factory.api.main:app --host 127.0.0.1 --port 8000
 check: lint typecheck test
@@ -31,3 +31,7 @@ deploy: docker-build
 	$(KUBE) apply -f deploy/k8s/api.yaml
 	$(KUBE) -n software-factory rollout restart deployment/api
 	$(KUBE) -n software-factory rollout status deployment/api --timeout=120s
+
+.PHONY: ollama-check
+ollama-check:
+	python3.12 scripts/ollama_check.py

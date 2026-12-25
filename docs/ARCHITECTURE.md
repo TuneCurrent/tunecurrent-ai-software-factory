@@ -29,3 +29,11 @@ host mounts, Docker socket or unrestricted host access. Redact logs and audit
 tool decisions. Bound transient retries with backoff and a terminal failure
 state. Require human approval of the exact revision before merge and again
 before deployment. These controls are design requirements, not an implemented sandbox.
+
+## Day 2 verification
+
+The standalone host diagnostic checks metadata only. Native generation worked
+on the Mac. A factory pod reached Ollama metadata via host.docker.internal:11434
+with the server still bound to Mac loopback. This unauthenticated path requires
+isolation before untrusted execution. See [network findings](OLLAMA.md).
+No application client, pod configuration or probe dependency was added.

@@ -8,3 +8,8 @@ HTTP 200. GitHub Actions is configured. Check GitHub for remote run status.
 
 Dependencies use version ranges without a lockfile. The dev image uses a
 mutable local tag. No external integrations or sandbox are operational.
+
+2026-12-25 · Day 2 complete. Day 1 CI succeeded. Native qwen4:latest returned
+the expected answer in 18.519 s cold on GPU. Factory pod metadata access
+succeeded without widening the listener. Temporary pod deleted. Host check
+and all 14 offline tests passed. See [Day 2](specs/day-02.md).
