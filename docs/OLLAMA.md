@@ -108,3 +108,17 @@ Before manually running `make ollama-smoke`, check `memory_pressure -Q`,
 `sysctl vm.swapusage`, `ollama ps` and `make ollama-check`. Skip when swap
 or memory pressure is significant. The target issues one fixed request with
 at most 32 output tokens and reports only timing and counts.
+
+## Day 5 metadata
+
+Use `curl -i http://127.0.0.1:8000/api/system/model-status` for local FastAPI.
+The backend reads version and exact tag membership only. A missing or stopped
+Ollama does not affect API readiness. An installed model may be unloaded.
+For timeout or error, compare with `make ollama-check` on the Mac.
+
+The host default FACTORY_OLLAMA_URL is http://127.0.0.1:11434. A future
+authorized factory API rollout in kind would need the Day 5 image and explicit
+FACTORY_OLLAMA_URL=http://host.docker.internal:11434 in the API container.
+Pod loopback cannot reach native Ollama. Day 2 verified metadata routing only.
+Day 5 did not update the cluster. A port-forward to an older image can return
+404. Use a separate local API port instead. Never expose the model listener.

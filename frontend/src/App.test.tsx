@@ -1,9 +1,16 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi, beforeEach } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import App from "./App";
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => new Promise(() => {})),
+  );
+});
 afterEach(() => {
+  vi.unstubAllGlobals();
   cleanup();
   localStorage.clear();
 });
@@ -21,7 +28,7 @@ it("marks simulated activity and changes the throughput period", async () => {
   expect(
     screen.getByRole("heading", { name: "Factory overview" }),
   ).toBeDefined();
-  expect(screen.getByText("Not checked")).toBeDefined();
+  expect(screen.getByText("System health")).toBeDefined();
   await user.selectOptions(screen.getByLabelText("Throughput period"), "3");
   expect(screen.getByRole("img").getAttribute("aria-label")).toContain(
     "16, 23, 27",

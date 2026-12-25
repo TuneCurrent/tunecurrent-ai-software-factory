@@ -49,20 +49,38 @@ callers. The API exposes no generation route. Use `make ollama-check` for
 metadata only. After checking memory and swap, `make ollama-smoke` deliberately
 loads the model for one short request. Neither runs during `make check`.
 
-## Dashboard preview
+## Dashboard and live system health
 
-Use Node 24 or 26 and npm. From the repository root run
+Use Python 3.12, Node 24 or 26 and npm. Run `make setup` and
+`make frontend-install` once. From the repository root, in terminal one run
 
 ```sh
-make frontend-install
+make run
+```
+
+In terminal two run
+
+```sh
 make frontend-dev
 ```
 
-Open [localhost:5173](http://localhost:5173). Vite binds only to localhost.
-No Python server or model is needed. Use the header button to switch themes.
-All metrics, jobs, repositories and logs are samples. The dashboard makes no
-service requests. See the [route guide](docs/specs/day-04.md).
+Open [Overview](http://localhost:5173/) or [Settings](http://localhost:5173/settings).
+Only system checks and observed model status are live. Engineering activity,
+jobs, agents, workflows and repositories remain examples. The UI works offline
+with unavailable indicators. Verify the default backend directly with
 
-Run `make frontend-check` for lint, strict type checking and component tests,
-then `make frontend-build` for the production bundle in `frontend/dist`.
-Run `make check` separately for Python. CI runs both suites independently.
+```sh
+curl -i http://127.0.0.1:8000/healthz
+curl -i http://127.0.0.1:8000/readyz
+curl -i http://127.0.0.1:8000/api/system/model-status
+```
+
+If port 8000 is occupied, run `FACTORY_API_PORT=8001 make run` and
+`FACTORY_API_PORT=8001 make frontend-dev` in their respective terminals.
+Use 8001 for curl too. Restart Vite when changing the port. Avoid pointing
+the proxy at an unrelated service. Readiness checks FastAPI only. Installed
+means the exact model tag was listed, without any generation or loading.
+
+Run `make frontend-check` for lint, strict types and tests, `make frontend-build`
+for the production bundle and `make check` for Python. See the
+[route guide](docs/specs/day-04.md) and [status contract](docs/specs/day-05.md).

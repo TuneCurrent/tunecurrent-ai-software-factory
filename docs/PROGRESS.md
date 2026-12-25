@@ -22,3 +22,8 @@ Skipped live generation due to swap usage. See [Day 3](specs/day-03.md).
 responsive navigation, filters and a separate Node CI job added. Nine frontend
 tests and 49 Python tests passed locally. Production build and Chrome preview
 verified. See [Day 4](specs/day-04.md). Live status is deferred to Day 5.
+
+2026-12-25 · Day 5 complete. Local API health, readiness and exact model
+inventory are live on Overview and Settings. The demo job data remains
+isolated. 64 Python and 23 frontend tests passed, along with the Vite build.
+See [Day 5](specs/day-05.md) for the local port override and observations.

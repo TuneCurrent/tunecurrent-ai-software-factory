@@ -60,7 +60,16 @@ jobs page. Only the theme preference persists in browser local storage.
 No browser requests reach FastAPI, GitHub or Ollama. Future static hosting
 must route deep links to index.html.
 
-Day 5 should proxy same-origin health reads through Vite to local FastAPI.
-GET /healthz and /readyz describe the API only. Use a separate bounded
-backend metadata check for model availability. Display unknown and unavailable
-states independently and keep synthetic jobs visibly labeled.
+## Day 5 health checks
+
+On Overview and Settings the browser reads three exact same-origin paths.
+Vite proxies only /healthz, /readyz and /api/system/model-status to loopback
+FastAPI. The development proxy is not bundled in production. No CORS change,
+browser Ollama URL, management authentication or public listener is provided.
+Keep this interface local until authenticated management access exists.
+
+The metadata handler performs bounded GETs on demand, separate from inference
+and from application startup. No background model checker runs. The dashboard
+tracks attempt, observation and last success per source. Provider reachability
+can be verified by version even when tag inventory fails. See the
+[Day 5 contract](specs/day-05.md). Job persistence starts on Day 6.

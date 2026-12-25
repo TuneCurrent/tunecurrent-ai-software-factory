@@ -694,3 +694,83 @@ li:not(:last-child):after {
     transition: none !important;
   }
 }
+
+.healthPanel {
+  margin: 16px 0 26px;
+}
+.healthPanel button {
+  color: var(--accent);
+  font-size: 13px;
+}
+.healthPanel button:disabled {
+  color: var(--sub);
+  cursor: wait;
+}
+.healthGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin: 10px 0;
+}
+.healthGrid [data-slot="card"] {
+  padding: 16px 18px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.healthGrid h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  font-weight: 520;
+}
+.healthGrid strong {
+  display: block;
+  margin: 9px 0 3px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.healthGrid strong:before {
+  content: "";
+  display: inline-block;
+  background: currentColor;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: 3px;
+}
+.positive {
+  color: var(--green);
+}
+.warning {
+  color: var(--amber);
+}
+.healthPanel p {
+  font-size: 12px;
+  margin: 0;
+}
+@media (max-width: 1100px) {
+  .healthGrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .healthGrid [data-slot="card"] {
+    padding: 12px;
+    font-size: 11px;
+  }
+  .healthGrid strong {
+    font-size: 15px;
+  }
+  .healthGrid h3 {
+    font-size: 12px;
+  }
+  .healthPanel button {
+    font-size: 12px;
+    gap: 5px;
+    padding: 6px;
+  }
+}

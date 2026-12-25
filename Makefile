@@ -1,3 +1,4 @@
+FACTORY_API_PORT ?= 8000
 BIN := .venv/bin
 IMAGE := tunecurrent-factory-api:dev
 CLUSTER := tunecurrent-factory
@@ -16,7 +17,7 @@ lint:
 typecheck:
 	$(BIN)/mypy factory scripts tests
 run:
-	$(BIN)/uvicorn factory.api.main:app --host 127.0.0.1 --port 8000
+	$(BIN)/uvicorn factory.api.main:app --host 127.0.0.1 --port $(FACTORY_API_PORT)
 check: lint typecheck test
 docker-build:
 	docker build -t $(IMAGE) .

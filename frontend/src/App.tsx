@@ -1,3 +1,5 @@
+import { describe, useHealth, type Health } from "./health";
+import { SystemHealth } from "./SystemHealth";
 import { useRef, useState, useEffect } from "react";
 import {
   Link,
@@ -163,7 +165,7 @@ export default function App() {
                   <p>
                     Read-only defaults · Configuration controls are planned.
                   </p>
-                  <Model />
+                  <SettingsStatus />
                   <Card>
                     <h2>Integrations</h2>GitHub and storage settings are not
                     connected.
@@ -211,10 +213,19 @@ function Directory({ kind }: { kind: "Agents" | "Repositories" }) {
     </>
   );
 }
-function Model() {
+function SettingsStatus() {
+  const health = useHealth();
+  return (
+    <>
+      <SystemHealth health={health} />
+      <Model health={health} />
+    </>
+  );
+}
+function Model({ health }: { health: Health }) {
   return (
     <Card>
-      <h2>Inference model</h2>
+      <h2>Model configuration</h2>
       <div className="model">
         <Cpu />
         <div>
@@ -224,10 +235,13 @@ function Model() {
       </div>
       <dl>
         {[
-          ["Runtime", "MLX"],
+          ["Provider", "Ollama"],
           ["Concurrency", "1 request"],
           ["Context", "4,096 tokens"],
-          ["Availability", "Not checked"],
+          [
+            "Observed status",
+            describe(health.checks.model, health.now, "model"),
+          ],
         ].map(([k, v]) => (
           <div key={k}>
             <dt>{k}</dt>
@@ -563,10 +577,12 @@ function Distribution() {
   );
 }
 function Overview() {
+  const health = useHealth();
   return (
     <>
       <h1>Factory overview</h1>
-      <p>Simulated activity · No live services connected</p>
+      <SystemHealth health={health} />
+      <h2 className="mb-3">Engineering activity · Demo data</h2>
       <Metrics />
       <div className="panels">
         <Throughput />
@@ -580,7 +596,7 @@ function Overview() {
           </div>
           <JobTable rows={jobs.slice(0, 4)} />
         </Card>
-        <Model />
+        <Model health={health} />
       </div>
     </>
   );

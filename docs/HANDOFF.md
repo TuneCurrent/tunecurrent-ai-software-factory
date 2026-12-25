@@ -1,19 +1,20 @@
-# Handoff after Day 4
+# Handoff after Day 5
 
 Read AGENTS.md, README.md, docs/ARCHITECTURE.md, docs/ROADMAP.md,
-docs/PROGRESS.md and docs/specs/day-04.md. Inspect git status -sb, remote,
-recent commits and CI. Use make setup and make frontend-install on a fresh
-checkout. Run make check (49 tests), make frontend-check (9 tests) and
-make frontend-build. Start make run and make frontend-dev in separate terminals.
+docs/PROGRESS.md and docs/specs/day-05.md. Inspect status, recent commits,
+remote and CI. On a fresh checkout run make setup and make frontend-install.
+Validate with make check (64 tests), make frontend-check (23 tests) and
+make frontend-build. Follow README for separate development terminals.
+During verification kubectl owned 8000, so both local commands used
+FACTORY_API_PORT=8001. Check port ownership before restarting either service.
 
-Day 5 should add API and model status to the overview. Inspect factory/api/main.py,
-scripts/ollama_check.py and frontend/src/App.tsx. Proxy only explicit local API
-paths via Vite. Read /healthz and /readyz independently. Add a separate
-server-side, time-bounded metadata check for qwen4:latest with sanitized results.
-Never call Ollama directly from the browser or generate text for health checks.
-Test loading, unavailable, missing model, timeout and recovery with mocks.
-Preserve the Demo data label on all sample metrics in frontend/src/data.ts.
+Day 6 covers PostgreSQL migrations and durable run records. Inspect factory/models
+and existing settings. Define the initial run schema and isolated migration
+and persistence tests. Keep database credentials out of source. Avoid changing
+probe semantics without reviewing new startup requirements. Keep demo fixtures
+separate until backed by actual records. Retrieval belongs to Day 7.
 
-Keep inference concurrency at one. Day 3 generation remains offline-tested
-only due to swap usage. No cluster work is required. For authorized cluster
-work use only --kubeconfig .factory/kubeconfig --context kind-tunecurrent-factory.
+Overview and Settings use frontend/src/health.ts. The backend metadata handler
+is factory/api/model_status.py. Never use generation for health or expose Ollama
+to the browser. No cluster was changed. For authorized factory work use only
+--kubeconfig .factory/kubeconfig --context kind-tunecurrent-factory.
