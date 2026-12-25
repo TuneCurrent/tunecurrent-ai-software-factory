@@ -57,6 +57,7 @@ async def _gate(seconds: float) -> AsyncIterator[None]:
 
 class OllamaClient:
     def __init__(self, settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None):
+        self.injected_transport = transport is not None
         self._queue = settings.ollama_queue_timeout
         self._limit = settings.ollama_max_output_tokens
         self._model = settings.ollama_model
@@ -87,7 +88,9 @@ class OllamaClient:
         tokens = request.num_predict or min(128, self._limit)
         if tokens > self._limit or tokens >= request.num_ctx:
             raise ValueError("Output exceeds configured or context budget")
-        payload = request.model_dump(include={"prompt", "system", "keep_alive"}, exclude_none=True)
+        payload = request.model_dump(
+            include={"prompt", "system", "keep_alive", "format"}, exclude_none=True
+        )
         payload.update(
             model=self._model,
             stream=False,

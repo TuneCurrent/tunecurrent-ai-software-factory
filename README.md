@@ -180,3 +180,29 @@ record_example "$first"
 ```
 
 See [Day 8 contracts](docs/specs/day-08.md) and [ADR 0004](docs/adr/0004-task-approvals.md).
+
+## Day 9 local planner
+
+Run `make db-migrate` after backing up existing development data. The following
+read-only command prints binding, freshness and step structure for a saved ID.
+Use the local fixture ID in the handoff only on the original development volume.
+
+```sh
+.venv/bin/python -m scripts.plan review "$PLAN_ID"
+```
+
+The next two commands each request **one live local generation**. Run individually
+only with explicit approval and memory headroom. Check `memory_pressure -Q`,
+`sysctl vm.swapusage` and `ollama ps` first. Smoke uses synthetic input and never
+persists. For generate, take the job UUID and current revision's id, number and
+digest from the Day 8 task API and choose a fresh proposal UUID. Save that ID
+for review. A validated, still-current proposal is the only write.
+
+```sh
+.venv/bin/python -m scripts.plan smoke --live
+.venv/bin/python -m scripts.plan generate --job "$JOB_ID" --revision "$REVISION_ID" \
+  --number "$NUMBER" --digest "$DIGEST" --plan-id "$PLAN_ID"
+```
+
+No execution or approval follows. See [verification](docs/specs/day-09.md)
+and [planning boundaries](docs/adr/0005-planning.md).

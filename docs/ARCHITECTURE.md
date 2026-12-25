@@ -104,3 +104,15 @@ execution-denying assessment. factory/tasks.py serializes mutations on the
 job row under caller-owned transactions. Revision 0003 adds task_revisions,
 task_approval_states and task_decisions. The existing job lifecycle is
 independent. Local decisions have no verified principal. See [ADR 0004](adr/0004-task-approvals.md).
+
+## Day 9 proposal lifecycle
+
+The local scripts.plan CLI calls factory.planning.service. Only the service
+reads task records and saves validated proposals. The model receives no
+credentials or tools. The existing process-wide Ollama gate serializes calls
+within one process. Avoid concurrent CLI processes. Optional trusted Match
+objects enter through the Python service only. Persist resolved citations,
+never excerpt text. Review returns the typed proposal and effective status.
+The CLI prints structural metadata only. Revision 0004 adds implementation_plans
+with a composite task reference and database guards on immutable content.
+See [ADR 0005](adr/0005-planning.md) for the transaction and review boundaries.

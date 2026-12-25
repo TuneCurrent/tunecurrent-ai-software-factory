@@ -1,3 +1,4 @@
+import json
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
@@ -14,6 +15,17 @@ class GenerateRequest(BaseModel):
     num_predict: int | None = Field(default=None, ge=1, le=4096)
     num_ctx: int = Field(default=4096, ge=512, le=32768)
     keep_alive: int = Field(default=300, ge=0, le=900)
+
+    format: dict[str, object] | None = Field(default=None, repr=False)
+
+    @field_validator("format")
+    @classmethod
+    def bounded_schema(cls, value: dict[str, object] | None) -> dict[str, object] | None:
+        if value is not None:
+            encoded = json.dumps(value, allow_nan=False)
+            if value.get("type") != "object" or len(encoded) > 16384:
+                raise ValueError("Expected a bounded object schema")
+        return value
 
 
 class GenerateResponse(BaseModel):

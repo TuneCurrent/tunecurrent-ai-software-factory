@@ -43,3 +43,10 @@ with mocks only. See [Day 7](specs/day-07.md).
 on all five pre-existing tables. Local development decisions survived API and
 database restarts. No authenticated approval or execution exists. The dashboard
 retains demo jobs. See [Day 8](specs/day-08.md).
+
+## Day 9 — Local planner
+
+Added manual generation and review, independent scope and dependency checks
+and Alembic 0004. All 283 local tests passed across three suites. The original
+volume retained every prior row and a mocked proposal survived a restart.
+[Verification details](specs/day-09.md) distinguish this fixture from live inference.

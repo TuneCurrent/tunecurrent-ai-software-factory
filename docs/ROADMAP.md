@@ -1,6 +1,6 @@
 # 30-day plan
 
-Days 1 through 8 are complete. Later days are proposed milestones.
+Days 1 through 9 are implemented locally. Day 9 live inference remains unverified. Later days are proposed milestones.
 
 | Day | Deliverable |
 | --- | --- |
