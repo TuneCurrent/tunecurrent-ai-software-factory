@@ -33,3 +33,8 @@ seven management routes, transactional lifecycle history and isolated Compose
 integration tests added. API and DB restarts preserved a completed verification
 job. A backup restored into test storage. See [Day 6](specs/day-06.md).
 The dashboard remains on demo jobs. No model or cluster work was performed.
+
+2026-12-25 · Day 7 verified on the original development volume. PostgreSQL
+17.12, pgvector 0.8.2 and Alembic 0002 retained Day 6 history. Four synthetic
+vectors survived restart and replay. Local embedding HTTP behavior was tested
+with mocks only. See [Day 7](specs/day-07.md).

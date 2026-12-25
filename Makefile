@@ -57,9 +57,13 @@ COMPOSE := docker compose --env-file .factory/db.env
 .PHONY: db-init db-up db-stop db-migrate db-check db-test-up db-test-stop db-test
 db-init:
 	@mkdir -p .factory
+	@if [ ! -e .factory/db.env ]; then \
+	    volumes=$$(docker volume ls -q --filter name=tunecurrent-factory-db_factory_data) || exit 1; \
+	    if [ -n "$$volumes" ]; then echo "Restore .factory/db.env before continuing" >&2; exit 1; fi; \
+	fi
 	@umask 077; set -C; if [ ! -e .factory/db.env ]; then $(BIN)/python -c 'import secrets; print("FACTORY_POSTGRES_PASSWORD="+secrets.token_hex(32)); print("FACTORY_TEST_PASSWORD="+secrets.token_hex(32))' > .factory/db.env; fi
 db-up: db-init
-	$(COMPOSE) up -d --wait db
+	$(COMPOSE) up -d --build --wait db
 db-stop:
 	$(COMPOSE) stop db
 db-migrate:
@@ -67,8 +71,12 @@ db-migrate:
 db-check:
 	$(BIN)/alembic check
 db-test-up: db-init
-	$(COMPOSE) up -d --wait db-test
+	$(COMPOSE) up -d --build --wait db-test
 db-test-stop:
 	$(COMPOSE) stop db-test
 db-test:
-	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_postgres.py
+	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_postgres.py tests/test_vector_db.py
+
+.PHONY: retrieval-demo
+retrieval-demo:
+	$(BIN)/python -m scripts.retrieval_demo

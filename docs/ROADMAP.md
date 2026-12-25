@@ -1,6 +1,6 @@
 # 30-day plan
 
-Days 1 through 6 are complete. Later days are proposed milestones.
+Days 1 through 7 are complete. Later days are proposed milestones.
 
 | Day | Deliverable |
 | --- | --- |

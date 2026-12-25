@@ -1,6 +1,7 @@
 name: tunecurrent-factory-db
 x-postgres: &postgres
-  image: postgres:17-alpine
+  build: ./deploy/postgres
+  image: tunecurrent-factory-postgres:17.12-vector0.8.2
   cpus: 0.75
   mem_limit: 384m
   command: ["postgres", "-c", "shared_buffers=48MB", "-c", "max_connections=20"]

@@ -87,3 +87,12 @@ or DB connection is required at API startup. The browser proxy still permits
 only the three Day 5 status paths. Jobs in the dashboard remain synthetic.
 The local bootstrap role owns the schema. Separate restricted runtime and
 migration roles and authentication are required before wider deployment.
+
+## Day 7 retrieval
+
+factory/retrieval separates explicit source validation, embedding and SQL
+storage. Revision 0002 enables pgvector 0.8.2 on the same PostgreSQL 17.12
+Alpine base and adds revision-scoped chunks. Search is exact and attributed.
+Only synthetic data has been indexed. No frontend, public route, background
+job or autonomous repository access exists. See [ADR 0003](adr/0003-vector-provenance.md)
+and the [preservation evidence](specs/day-07.md).

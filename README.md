@@ -124,3 +124,20 @@ and [transaction design](docs/adr/0002-postgresql-persistence.md).
 For validation run `make check` and, separately, `make db-test-up`,
 `make db-test`, then `make db-test-stop`. The last command discards only
 temporary test data. Never point tests at a real application database.
+
+## Local repository retrieval
+
+For a fresh checkout run `make setup`, `make db-up`, `make db-migrate` and
+`make db-check`. The first image build needs Docker BuildKit and network access
+for Alpine build tools and checksum-verified pgvector source. For an existing
+Day 6 volume, follow the [preservation procedure](docs/specs/day-07.md) first.
+
+Run `make retrieval-demo` to upsert four synthetic chunks in development
+PostgreSQL and print ranked references. It uses deterministic fixture vectors,
+reads no repository files and needs no model. The IDs survive replays.
+The dashboard still uses sample jobs and has no retrieval UI.
+
+Run `make check`, then `make db-test-up`, `make db-test` and `make db-test-stop`
+for offline and isolated database checks. The optional local embedding model
+requires separate approval. See [Day 7](docs/specs/day-07.md) and
+[ADR 0003](docs/adr/0003-vector-provenance.md).

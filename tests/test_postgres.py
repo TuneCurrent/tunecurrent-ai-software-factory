@@ -26,7 +26,7 @@ type Case = Callable[[httpx.AsyncClient, AsyncEngine], Awaitable[None]]
 def migrate(connection: Connection) -> None:
     cfg = Config("alembic.ini")
     cfg.attributes["connection"] = connection
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "0001")  # Keep the original Day 6 schema fixture.
 
 
 async def create(client: httpx.AsyncClient) -> str:
