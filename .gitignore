@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local factory configuration and credentials
+.env.*
+!.env.example
+*.pem
+*.key
+.factory/
+.DS_Store

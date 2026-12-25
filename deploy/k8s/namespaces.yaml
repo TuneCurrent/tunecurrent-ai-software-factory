@@ -1,0 +1,20 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: software-factory
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: factory-sandbox
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: factory-monitoring
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: factory-staging

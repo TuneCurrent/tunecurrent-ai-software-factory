@@ -1,0 +1,36 @@
+# 30-day plan
+
+Only Day 1 is implemented. Later days are proposed milestones.
+
+| Day | Deliverable |
+| --- | --- |
+| 1 | API probes, settings, checks, CI and local kind deployment |
+| 2 | Verify native Ollama model availability, memory and kind connectivity |
+| 3 | Add typed local inference client, timeouts and single-request gate |
+| 4 | Build React, TypeScript, Vite, Tailwind CSS and shadcn/ui dashboard shell |
+| 5 | Display service health and model availability |
+| 6 | Add PostgreSQL migrations and run records |
+| 7 | Add pgvector retrieval with source attribution |
+| 8 | Define validated task inputs and approval states |
+| 9 | Generate structured plans for human review |
+| 10 | Add repository allowlists and scoped checkout rules |
+| 11 | Build isolated execution sandbox with resource limits |
+| 12 | Test containment, prompt injection and secret handling |
+| 13 | Produce coding patches in isolated workspaces |
+| 14 | Run bounded test jobs and capture results |
+| 15 | Review diffs and present findings in the dashboard |
+| 16 | Connect stages with LangGraph |
+| 17 | Persist checkpoints and verify recovery |
+| 18 | Distribute work with Redis and Celery |
+| 19 | Test idempotency, cancellation and bounded retries |
+| 20 | Store redacted artifacts in Cloudflare R2 |
+| 21 | Authenticate GitHub integration with least privilege |
+| 22 | Ingest verified GitHub events and deduplicate tasks |
+| 23 | Create draft pull requests with test evidence |
+| 24 | Enforce revision-specific human merge and deployment approvals |
+| 25 | Deploy approved builds to staging and test rollback |
+| 26 | Add correlated logs, metrics and traces |
+| 27 | Dashboard run timeline and failure alerts |
+| 28 | Build repeatable quality and safety evaluations |
+| 29 | Benchmark latency, memory and recovery on target hardware |
+| 30 | Exercise end-to-end release gates and document operations |
