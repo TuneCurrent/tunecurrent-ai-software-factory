@@ -1,10 +1,13 @@
 from fastapi import FastAPI, Response
 
+from factory.api.jobs import router
 from factory.api.model_status import ModelStatus, inspect_model
 from factory.config.settings import Settings
+from factory.database import lifespan
 
 settings = Settings()
-app = FastAPI(title=settings.app_name)
+app = FastAPI(title=settings.app_name, lifespan=lifespan)
+app.include_router(router)
 
 
 @app.get("/healthz")

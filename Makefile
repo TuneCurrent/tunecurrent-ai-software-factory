@@ -12,10 +12,10 @@ setup:
 test:
 	$(BIN)/python -m pytest -q
 lint:
-	$(BIN)/ruff check factory scripts tests
-	$(BIN)/ruff format --check factory scripts tests
+	$(BIN)/ruff check factory scripts tests migrations
+	$(BIN)/ruff format --check factory scripts tests migrations
 typecheck:
-	$(BIN)/mypy factory scripts tests
+	$(BIN)/mypy factory scripts tests migrations
 run:
 	$(BIN)/uvicorn factory.api.main:app --host 127.0.0.1 --port $(FACTORY_API_PORT)
 check: lint typecheck test
@@ -52,3 +52,23 @@ frontend-check:
 	npm --prefix frontend test
 frontend-build:
 	npm --prefix frontend run build
+
+COMPOSE := docker compose --env-file .factory/db.env
+.PHONY: db-init db-up db-stop db-migrate db-check db-test-up db-test-stop db-test
+db-init:
+	@mkdir -p .factory
+	@umask 077; set -C; if [ ! -e .factory/db.env ]; then $(BIN)/python -c 'import secrets; print("FACTORY_POSTGRES_PASSWORD="+secrets.token_hex(32)); print("FACTORY_TEST_PASSWORD="+secrets.token_hex(32))' > .factory/db.env; fi
+db-up: db-init
+	$(COMPOSE) up -d --wait db
+db-stop:
+	$(COMPOSE) stop db
+db-migrate:
+	$(BIN)/alembic upgrade head
+db-check:
+	$(BIN)/alembic check
+db-test-up: db-init
+	$(COMPOSE) up -d --wait db-test
+db-test-stop:
+	$(COMPOSE) stop db-test
+db-test:
+	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_postgres.py

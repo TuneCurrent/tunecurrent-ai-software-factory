@@ -12,6 +12,10 @@ jobs:
           python-version: "3.12"
       - run: make setup
       - run: make check
+      - run: make db-test-up
+      - run: make db-test
+      - if: always()
+        run: make db-test-stop
   frontend:
     runs-on: ubuntu-latest
     steps:

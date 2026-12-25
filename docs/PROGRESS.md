@@ -27,3 +27,9 @@ verified. See [Day 4](specs/day-04.md). Live status is deferred to Day 5.
 inventory are live on Overview and Settings. The demo job data remains
 isolated. 64 Python and 23 frontend tests passed, along with the Vite build.
 See [Day 5](specs/day-05.md) for the local port override and observations.
+
+2026-12-25 · Day 6 persistence verified on PostgreSQL 17.12. Revision 0001,
+seven management routes, transactional lifecycle history and isolated Compose
+integration tests added. API and DB restarts preserved a completed verification
+job. A backup restored into test storage. See [Day 6](specs/day-06.md).
+The dashboard remains on demo jobs. No model or cluster work was performed.

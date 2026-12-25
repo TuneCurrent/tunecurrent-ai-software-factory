@@ -1,20 +1,26 @@
-# Handoff after Day 5
+# Handoff after Day 6
 
 Read AGENTS.md, README.md, docs/ARCHITECTURE.md, docs/ROADMAP.md,
-docs/PROGRESS.md and docs/specs/day-05.md. Inspect status, recent commits,
-remote and CI. On a fresh checkout run make setup and make frontend-install.
-Validate with make check (64 tests), make frontend-check (23 tests) and
-make frontend-build. Follow README for separate development terminals.
-During verification kubectl owned 8000, so both local commands used
-FACTORY_API_PORT=8001. Check port ownership before restarting either service.
+docs/PROGRESS.md, docs/specs/day-06.md and ADR 0002. Inspect git status,
+recent commits, remote, CI and port ownership. Run make setup and make
+frontend-install on a new checkout. Use make db-up, make db-migrate and
+make db-check. The development DB was left running at 127.0.0.1:55436.
+Preserve .factory/db.env and the named volume. Do not regenerate credentials
+for an existing volume. The Day 6 verification API on 8016 was stopped.
+Restart any older API before testing new routes. Port 8000 was previously
+occupied by kubectl. Use FACTORY_API_PORT=8001 in both development terminals
+if free. See README for examples.
 
-Day 6 covers PostgreSQL migrations and durable run records. Inspect factory/models
-and existing settings. Define the initial run schema and isolated migration
-and persistence tests. Keep database credentials out of source. Avoid changing
-probe semantics without reviewing new startup requirements. Keep demo fixtures
-separate until backed by actual records. Retrieval belongs to Day 7.
+Validate make check (90 passed, six integration cases skipped), make db-test-up,
+make db-test (six real PostgreSQL cases), make db-test-stop, make frontend-check
+(23 tests) and make frontend-build. The React jobs page stays on demo data.
+No scheduling or execution is active. Keep Ollama out of persistence tests.
 
-Overview and Settings use frontend/src/health.ts. The backend metadata handler
-is factory/api/model_status.py. Never use generation for health or expose Ollama
-to the browser. No cluster was changed. For authorized factory work use only
+Day 7 is pgvector and source-attributed retrieval. Check extension availability
+first. The current postgres:17-alpine image does not provision pgvector.
+Plan a compatible PostgreSQL 17 extension image and verify backup restoration
+on disposable storage before changing persistent infrastructure. Add a new
+Alembic revision after 0001. Test retrieval isolation, source references and
+untrusted-content handling. Do not replace or remove the existing volume.
+No Kubernetes action is needed. For authorized cluster work use only
 --kubeconfig .factory/kubeconfig --context kind-tunecurrent-factory.

@@ -84,3 +84,43 @@ means the exact model tag was listed, without any generation or loading.
 Run `make frontend-check` for lint, strict types and tests, `make frontend-build`
 for the production bundle and `make check` for Python. See the
 [route guide](docs/specs/day-04.md) and [status contract](docs/specs/day-05.md).
+
+## Durable job history
+
+Use Docker Compose v2 or later and Python 3.12. Run from the repository root.
+
+```sh
+make setup
+make db-up
+make db-migrate
+make db-check
+FACTORY_API_PORT=8001 make run
+```
+
+Restart an older API process to pick up the new routes. Use a free loopback port
+and match it in the curl examples. The management API is local and unauthenticated.
+Only submit short, non-sensitive job summaries. The dashboard still shows demo jobs.
+
+```sh
+api=http://127.0.0.1:8001/api
+job=$(curl -fsS "$api/jobs" -H 'Content-Type: application/json' \
+  -d '{"title":"Check pagination","description":"Verify empty pages","repository":"example/api"}' \
+  | python3.12 -c 'import json,sys;print(json.load(sys.stdin)["id"])')
+curl -fsS "$api/jobs?limit=10&offset=0"
+curl -fsS "$api/jobs/$job"
+run=$(curl -fsS -X POST "$api/jobs/$job/runs" \
+  | python3.12 -c 'import json,sys;print(json.load(sys.stdin)["id"])')
+curl -fsS "$api/runs/$run/transitions" -H 'Content-Type: application/json' -d '{"status":"running"}'
+curl -fsS "$api/runs/$run/transitions" -H 'Content-Type: application/json' -d '{"status":"completed"}'
+curl -fsS "$api/jobs/$job/runs"
+curl -fsS "$api/jobs/$job/events"
+```
+
+These commands record state only. Stop the API with Ctrl-C, then run
+`make db-stop`. Restart with `make db-up`. Keep the named volume and the
+ignored password file together. See [operations and recovery](docs/specs/day-06.md)
+and [transaction design](docs/adr/0002-postgresql-persistence.md).
+
+For validation run `make check` and, separately, `make db-test-up`,
+`make db-test`, then `make db-test-stop`. The last command discards only
+temporary test data. Never point tests at a real application database.

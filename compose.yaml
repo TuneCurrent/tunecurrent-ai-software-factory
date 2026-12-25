@@ -1,0 +1,31 @@
+name: tunecurrent-factory-db
+x-postgres: &postgres
+  image: postgres:17-alpine
+  cpus: 0.75
+  mem_limit: 384m
+  command: ["postgres", "-c", "shared_buffers=48MB", "-c", "max_connections=20"]
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U factory -d $$POSTGRES_DB"]
+    interval: 2s
+    timeout: 3s
+    retries: 25
+services:
+  db:
+    <<: *postgres
+    environment:
+      POSTGRES_USER: factory
+      POSTGRES_DB: factory
+      POSTGRES_PASSWORD: ${FACTORY_POSTGRES_PASSWORD:?Run make db-init}
+    ports: ["127.0.0.1:55436:5432"]
+    volumes: ["factory_data:/var/lib/postgresql/data"]
+  db-test:
+    <<: *postgres
+    profiles: [test]
+    environment:
+      POSTGRES_USER: factory
+      POSTGRES_DB: factory_test
+      POSTGRES_PASSWORD: ${FACTORY_TEST_PASSWORD:?Run make db-init}
+    ports: ["127.0.0.1:55437:5432"]
+    tmpfs: ["/var/lib/postgresql/data:size=192m"]
+volumes:
+  factory_data:

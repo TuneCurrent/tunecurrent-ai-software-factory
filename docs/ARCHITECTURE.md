@@ -73,3 +73,17 @@ and from application startup. No background model checker runs. The dashboard
 tracks attempt, observation and last success per source. Provider reachability
 can be verified by version even when tag inventory fails. See the
 [Day 5 contract](specs/day-05.md). Job persistence starts on Day 6.
+
+## Day 6 persistence
+
+The local FastAPI management routes use factory.jobs.Jobs, typed models in
+factory/models/jobs.py and async SQLAlchemy with asyncpg. UUID keys and
+timezone-aware timestamps identify jobs, attempts and append-only API events.
+A caller-owned transaction locks the job before changing state. The API does
+not execute work. See [ADR 0002](adr/0002-postgresql-persistence.md).
+
+The development database uses dedicated Compose storage. No schema migration
+or DB connection is required at API startup. The browser proxy still permits
+only the three Day 5 status paths. Jobs in the dashboard remain synthetic.
+The local bootstrap role owns the schema. Separate restricted runtime and
+migration roles and authentication are required before wider deployment.
