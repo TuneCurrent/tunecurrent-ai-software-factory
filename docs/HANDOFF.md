@@ -1,17 +1,19 @@
-# Handoff after Day 2
+# Handoff after Day 3
 
-Read AGENTS.md, README.md, docs/PROGRESS.md and docs/ROADMAP.md.
-Check `git status -sb`, `git remote -v`, recent commits and GitHub CI.
-Run `make setup` on fresh checkouts, then `make check` (14 offline tests)
-and `make ollama-check` on the Mac. See docs/OLLAMA.md and docs/specs/day-02.md.
+Read AGENTS.md, README.md, docs/PROGRESS.md, docs/ROADMAP.md and docs/specs/day-03.md.
+Inspect git status -sb, git remote -v, recent commits and CI. Run make setup
+on fresh checkouts and make check for the 49-test offline baseline.
 
-Day 3 should add a typed local inference client under factory/llm, explicit
-timeouts covering cold load and a single-request gate. Test timeout, cancellation
-and gate release offline. Keep probes independent. Use only qwen4:latest.
-Monitor memory and swap before longer runs. The single-token sample is not
-a capacity estimate. Keep dashboard work for Day 4.
+Day 4 is the React, TypeScript, Vite, Tailwind CSS and shadcn/ui dashboard
+shell. Inspect Node and package manager availability first. Build a responsive
+navigation and dashboard layout with clearly labeled placeholders. Document
+local startup and validate the frontend build and keyboard navigation.
+Save live status integration for Day 5. Keep Ollama out of the browser.
 
-Host generation and factory pod metadata succeeded. Pod inference remains
-untested. Do not widen the listener or allow untrusted jobs access. The
-diagnostic pod was deleted. For authorized cluster work use only
-`kubectl --kubeconfig .factory/kubeconfig --context kind-tunecurrent-factory -n software-factory`.
+The Python client is documented in docs/OLLAMA.md. No API generation route
+exists. Keep probes independent. Only host generation via the Day 2 diagnostic
+and pod metadata have live evidence. The Day 3 client was tested offline.
+Recheck swap and pressure before any manual smoke request. Maintain a single
+inference process. No cluster changes are needed for dashboard development.
+Use only --kubeconfig .factory/kubeconfig --context kind-tunecurrent-factory
+for authorized Kubernetes work.

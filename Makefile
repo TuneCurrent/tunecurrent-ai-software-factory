@@ -35,3 +35,7 @@ deploy: docker-build
 .PHONY: ollama-check
 ollama-check:
 	python3.12 scripts/ollama_check.py
+
+.PHONY: ollama-smoke
+ollama-smoke:
+	$(BIN)/python -m scripts.ollama_smoke

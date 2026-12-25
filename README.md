@@ -41,3 +41,10 @@ its local state. The default kubeconfig is separate.
 
 See the [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md),
 [Day 1 specification](docs/specs/day-01.md) and [handoff](docs/HANDOFF.md).
+
+## Local inference library
+
+The async [Ollama client](docs/OLLAMA.md#day-3-client) is available to Python
+callers. The API exposes no generation route. Use `make ollama-check` for
+metadata only. After checking memory and swap, `make ollama-smoke` deliberately
+loads the model for one short request. Neither runs during `make check`.

@@ -37,3 +37,16 @@ on the Mac. A factory pod reached Ollama metadata via host.docker.internal:11434
 with the server still bound to Mac loopback. This unauthenticated path requires
 isolation before untrusted execution. See [network findings](OLLAMA.md).
 No application client, pod configuration or probe dependency was added.
+
+## Day 3 inference boundary
+
+factory.llm is a Python library separate from FastAPI. All clients in one
+process share a bounded semaphore with one permit. Async waiters try a
+nonblocking acquisition every 10 ms until their deadline. This supports
+multiple event loops without blocking a thread. Ordering is not guaranteed.
+The permit covers HTTP and validation and is released in finally. Cancellation
+while queued owns no permit. No fairness or cross-process exclusion is implied.
+
+Keep one inference process until a shared coordinator can enforce a single
+slot across workers and replicas. Future workflows own bounded, idempotent
+retry policies. The client makes a single attempt. See [usage](OLLAMA.md#day-3-client).

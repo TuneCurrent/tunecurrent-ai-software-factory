@@ -59,3 +59,52 @@ to loopback 11434. Verify direct bypass and LAN access are blocked first.
 This is a proposal. No proxy, firewall change or wildcard bind was applied.
 If DNS or TCP fails elsewhere, check Docker Desktop host routing and pod DNS
 before considering any configuration change.
+
+## Day 3 client
+
+Inside an async function, reuse a client for the lifetime of its event loop.
+
+```python
+from factory.config.settings import Settings
+from factory.llm.client import OllamaClient
+from factory.llm.models import GenerateRequest
+
+async def example() -> str:
+    async with OllamaClient(Settings()) as client:
+        result = await client.generate(GenerateRequest(prompt="Count to five."))
+        return result.response
+```
+
+POST /api/generate uses qwen4:latest with streaming and thinking disabled.
+Request limits are 65,536 prompt characters, 8,192 optional system characters,
+temperature 0–2 (default 0), num_ctx 512–32,768 (default 4,096) and keep_alive
+0–900 seconds (default 300). num_predict defaults to the smaller of 128 and
+the configured cap. Explicit values must be positive, below num_ctx and within
+the cap. Character limits do not guarantee that input fits the token context.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| FACTORY_OLLAMA_URL | http://127.0.0.1:11434 | Only alternative is explicit http://host.docker.internal:11434 in containers |
+| FACTORY_OLLAMA_CONNECT_TIMEOUT | 5 | Seconds for connection, write and pool operations |
+| FACTORY_OLLAMA_READ_TIMEOUT | 180 | Seconds per read, including cold first byte |
+| FACTORY_OLLAMA_QUEUE_TIMEOUT | 30 | Seconds to acquire the shared slot |
+| FACTORY_OLLAMA_MAX_OUTPUT_TOKENS | 512 | Output cap from 1 to 4,096 |
+
+These are phase limits. Use asyncio.timeout around generate for an overall
+deadline. Cancellation propagates and releases an acquired slot. A disconnected
+server request may continue briefly. No automatic retries, redirects or
+environment proxies. Keep FACTORY_INFERENCE_CONCURRENCY at 1.
+
+Catch OllamaError or its subclasses InferenceBusy (queue), OllamaTimeout
+(transport), ModelMissing (HTTP 404), OllamaUnavailable (other HTTP or network
+failures) and MalformedResponse (invalid or oversized body). A 404 may also
+indicate a missing route. Input errors raise ValueError before sending.
+Only complete responses with nonblank text and stop or length reasons are
+accepted. A length finish means the output hit its budget. Server durations
+are nanoseconds. latency_seconds and tokens_per_second return None without
+positive measurements. Avoid logging payloads, model dumps or error bodies.
+
+Before manually running `make ollama-smoke`, check `memory_pressure -Q`,
+`sysctl vm.swapusage`, `ollama ps` and `make ollama-check`. Skip when swap
+or memory pressure is significant. The target issues one fixed request with
+at most 32 output tokens and reports only timing and counts.
