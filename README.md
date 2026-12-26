@@ -257,3 +257,12 @@ local database targets. The sandbox adapter pins its own Unix socket and
 daemon ID. It accepts no arbitrary commands, generated code or host mounts.
 See [measured results](docs/specs/day-11.md). The fixed probes establish
 limited containment evidence only.
+
+## Day 12 security evaluation
+
+The [threat matrix](docs/security/day-12-threat-matrix.md) maps attacks to
+specific controls and tests. The [evaluation](docs/security/day-12-results.md)
+reports denials, allowed data flows, injected failures, synthetic canaries,
+live containment evidence and untested risks. Follow the [reproduction
+steps](docs/specs/day-12.md) without exposing raw inputs or operator pins.
+Generated code execution remains disabled.

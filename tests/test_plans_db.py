@@ -182,13 +182,15 @@ async def isolated_engine() -> AsyncIterator[AsyncEngine]:
             await conn.execution_options(isolation_level="AUTOCOMMIT")
             assert await conn.scalar(text("SELECT current_database()")) == "factory_test"
             await conn.execute(text(f"CREATE DATABASE {name}"))
+            engine = engine_for(cfg.model_copy(update={"postgres_db": name}))
+            try:
+                yield engine
+            finally:
+                await engine.dispose()
+                # Drop only this invocation's UUID-named database on the same test connection.
+                await conn.execute(text(f"DROP DATABASE {name}"))
     finally:
         await admin.dispose()
-    engine = engine_for(cfg.model_copy(update={"postgres_db": name}))
-    try:
-        yield engine
-    finally:
-        await engine.dispose()
 
 
 @pytest.mark.parametrize("case", ["saved", "stale", "race", "invalid"])
@@ -258,5 +260,65 @@ def test_snapshot_current_revision(tmp_path: Path, monkeypatch: pytest.MonkeyPat
             with manager._materialize(key, spec, paths) as old:
                 with pytest.raises(ValueError, match="Stale"):
                     await verified_input(sessions, old, key, limit)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("case", ["job", "revision", "number", "digest", "revoked", "race"])
+def test_handoff_boundary(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str) -> None:
+    manager, _, template, grant = fixture(tmp_path.resolve())
+
+    async def run() -> None:
+        async with isolated_engine() as engine:
+            async with engine.begin() as conn:
+                await conn.run_sync(migrate, "head")
+            sessions = async_sessionmaker(engine, expire_on_commit=False)
+            async with sessions.begin() as db:
+                job = await Jobs(db).create("Synthetic", "Handoff", grant.repository)
+                other = await Jobs(db).create("Other", "No revision", grant.repository)
+                spec = template.model_copy(update={"job_id": job.id})
+                row, _ = await Tasks(db).submit(
+                    job.id, Submission(expected_revision=0, specification=spec)
+                )
+                key = TaskKey(job.id, row.id, row.number, row.digest)
+                approval = Decision(
+                    expected_revision=1,
+                    revision_id=row.id,
+                    digest=row.digest,
+                    actor_label="Fixture",
+                    decision="approved",
+                )
+                await Tasks(db).decide(job.id, approval)
+            p = Policy(memory_mib=96, output_bytes=1024)
+            async with manager.checkout(sessions, key, grant.paths[:2]) as snap:
+                assert await verified_input(sessions, snap, key, p)
+                assert snap.manifest.execution_not_authorized
+                bad = {
+                    "job": replace(key, job_id=other.id),
+                    "revision": replace(key, revision_id=uuid4()),
+                    "number": replace(key, number=2),
+                    "digest": replace(key, digest="e" * 64),
+                }.get(case, key)
+                if case == "revoked":
+                    async with sessions.begin() as writer:
+                        await Tasks(writer).decide(
+                            job.id, approval.model_copy(update={"decision": "revoked"})
+                        )
+                if case == "race":
+                    original = Jobs.get
+
+                    async def race(self: Jobs, job_id: UUID, *, lock: bool = False) -> Job:
+                        assert lock
+                        monkeypatch.setattr(Jobs, "get", original)
+                        async with sessions.begin() as writer:
+                            new = spec.model_copy(update={"objective": "Changed during handoff"})
+                            await Tasks(writer).submit(
+                                job.id, Submission(expected_revision=1, specification=new)
+                            )
+                        return await original(self, job_id, lock=lock)
+
+                    monkeypatch.setattr(Jobs, "get", race)
+                with pytest.raises(ValueError, match="Stale"):
+                    await verified_input(sessions, snap, bad, p)
 
     asyncio.run(run())

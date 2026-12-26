@@ -69,6 +69,10 @@ class Snapshot:
     manifest: Manifest
     identity: tuple[int, int]
 
+    def require_active(self) -> None:
+        if _active.get(self.manifest.snapshot_id) is not self:
+            raise ValueError("Unrecognized or expired snapshot")
+
     @property
     def path(self) -> Path:
         return self.root / self.manifest.snapshot_id.hex
@@ -100,6 +104,10 @@ class Snapshot:
                     return data
         finally:
             os.close(fd)
+
+
+# Process-local capability. Only the issuing context can register a live snapshot.
+_active: dict[UUID, Snapshot] = {}
 
 
 @dataclass(frozen=True)
@@ -154,7 +162,12 @@ class Manager:
                         snapshot.read(path)
                 finally:
                     os.close(fd)
-                yield snapshot
+                if _active.setdefault(manifest.snapshot_id, snapshot) is not snapshot:
+                    raise ValueError("Snapshot collision")
+                try:
+                    yield snapshot
+                finally:
+                    del _active[manifest.snapshot_id]
             finally:
                 remaining = os.stat(name, dir_fd=owner, follow_symlinks=False)
                 if not os.path.samestat(created, remaining):

@@ -47,6 +47,8 @@ def _run(
         engine.preflight()
         attempted = True
         cid = engine.call(*create_args(run, work, p))
+        if not cid:
+            raise Identity
         meta = engine.inspect(run, cid)
         engine.validate(meta, work, p)
         configured = True
@@ -67,7 +69,8 @@ def _run(
                         failed = True
                     state = engine.inspect(run, cid)["State"]
                 observed = state["Running"] is False and state["Status"] == "exited"
-                engine.call("rm", "--force", cid)
+                if engine.call("rm", "--force", cid) != cid:
+                    raise Unsafe
                 if not engine.call("ps", "-aq", "--no-trunc", "--filter", "id=" + cid):
                     cleanup = "removed"
             except Identity:

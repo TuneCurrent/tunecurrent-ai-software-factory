@@ -91,3 +91,12 @@ restart. No containers remained. Original services, backups and credentials
 matched the baseline. The 389 regression tests passed, plus one opt-in live
 suite. See [effective controls](specs/day-11.md) and [setup](adr/0007-execution-sandbox.md).
 Day 12 begins with synthetic adversarial tests. Generated execution stays disabled.
+
+## Day 12 — Adversarial evaluation completed locally
+
+85 new cases passed, including 61 denials, 15 detected failures and nine
+positive controls. Three synthetic canary cases had zero observed exact leaks.
+428 offline, 23 PostgreSQL and 23 frontend tests passed. Both live targets
+passed with all 18 containers removed. No pin rotation, migration or new
+execution authority. [Evidence and remaining risks](security/day-12-results.md).
+Publication and remote CI require explicit push authorization.

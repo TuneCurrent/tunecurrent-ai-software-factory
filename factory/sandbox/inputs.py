@@ -17,6 +17,7 @@ from factory.tasks import Tasks, checked_spec
 
 
 def encode(snapshot: Snapshot, key: TaskKey, spec: Specification, policy: Policy) -> bytes:
+    snapshot.require_active()
     manifest = snapshot.manifest
     policy.check_budget(spec.resources)
     paths = tuple(p for p, _ in manifest.files)

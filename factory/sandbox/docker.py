@@ -1,9 +1,11 @@
 """Dedicated local Colima adapter. Never inherit Docker host or proxy options."""
 
+import hashlib
 import json
 import os
 import pwd
 import re
+import secrets
 import selectors
 import stat
 import subprocess
@@ -18,6 +20,8 @@ from factory.sandbox.models import IMAGE, Policy, Workload
 LABEL = "org.tunecurrent.synthetic"
 GUEST = Path(__file__).with_name("guest.py").read_text()
 MIB = 1 << 20
+IMAGE_ID = "sha256:4a40660ba99cf34ecfa103ce132f70c5b240c60c1254a94276b3ec3cb58d4c91"
+IMAGE_ENV_HASH = "096b7f2c3d2eb90687d22c1246c5a5abf4272137ae239c206ed6be01ae7d8ac3"
 
 
 class Unsafe(Exception):
@@ -30,6 +34,24 @@ class NamespaceRequired(Unsafe):
 
 class Identity(Unsafe):
     pass
+
+
+def _metadata(raw: str) -> dict[str, Any]:
+    def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise Unsafe
+        return result
+
+    if len(raw.encode()) > 131072:
+        raise Unsafe
+    try:
+        value = json.loads(raw, object_pairs_hook=unique)
+    except (ValueError, RecursionError):
+        raise Unsafe from None
+    if not isinstance(value, dict):
+        raise Unsafe
+    return value
 
 
 def scratch(p: Policy) -> str:
@@ -130,11 +152,18 @@ def check_config(meta: dict[str, Any], w: Workload, p: Policy) -> None:
             "Links",
             "Dns",
             "DnsSearch",
+            "DnsOptions",
+            "NetworkAliases",
             "PortBindings",
             "PublishAllPorts",
             "Sysctls",
             "DeviceCgroupRules",
         )
+    ):
+        raise Unsafe
+    networks = meta.get("NetworkSettings", {}).get("Networks") or {}
+    if set(networks) - {"none"} or any(
+        n.get("Aliases") or n.get("Links") for n in networks.values()
     ):
         raise Unsafe
     if (
@@ -167,6 +196,12 @@ def _attach(
     proc: subprocess.Popen[bytes], payload: bytes, p: Policy, end: float, c: Capture
 ) -> None:
     assert proc.stdout and proc.stdin
+    challenge = secrets.token_hex(16).encode() + b"\n"
+    ready = b"READY " + challenge
+    expected = ready + b"PASS " + challenge
+    if proc.stdin.write(challenge) != len(challenge):
+        raise Unsafe
+    proc.stdin.flush()
     output = bytearray()
     with selectors.DefaultSelector() as selector:
         selector.register(proc.stdout, selectors.EVENT_READ)
@@ -193,10 +228,12 @@ def _attach(
                     return
                 output.extend(block)
                 c.count += len(block)
-                if not c.ready and output == b"READY\n":
+                if not c.ready and not ready.startswith(output):
+                    raise Unsafe
+                if not c.ready and output == ready:
                     c.ready = True
                     selector.register(proc.stdin, selectors.EVENT_WRITE)
-    c.passed = output == b"READY\nPASS\n" and not payload
+    c.passed = output == expected and not payload
     try:
         proc.wait(timeout=max(0, end - time.monotonic()))
     except subprocess.TimeoutExpired:
@@ -277,9 +314,17 @@ class Docker:
             raise Unsafe
         if "name=userns" not in options:
             raise NamespaceRequired
-        self.image = json.loads(self.call("image", "inspect", IMAGE, "--format", "{{json .}}"))
+        self.image = _metadata(self.call("image", "inspect", IMAGE, "--format", "{{json .}}"))
+        env = json.dumps(self.image["Config"]["Env"], separators=(",", ":")).encode()
         if (
-            self.image["Architecture"] != "arm64"
+            self.image["Id"] != IMAGE_ID
+            or not isinstance(self.image["RepoDigests"], list)
+            or IMAGE not in self.image["RepoDigests"]
+            or hashlib.sha256(env).hexdigest() != IMAGE_ENV_HASH
+            or self.image["Config"].get("Entrypoint")
+            or self.image["Config"].get("Cmd") != ["python3"]
+            or self.image["Config"].get("Healthcheck")
+            or self.image["Architecture"] != "arm64"
             or self.image["Os"] != "linux"
             or self.image["Config"].get("Volumes")
         ):
@@ -289,9 +334,7 @@ class Docker:
         name = "tc-fixture-" + run.hex
         if cid and not re.fullmatch("[a-f0-9]{64}", cid):
             raise Identity
-        meta: dict[str, Any] = json.loads(
-            self.call("container", "inspect", cid or name, "--format", "{{json .}}")
-        )
+        meta = _metadata(self.call("container", "inspect", cid or name, "--format", "{{json .}}"))
         if (
             not re.fullmatch("[a-f0-9]{64}", meta["Id"])
             or (cid and meta["Id"] != cid)

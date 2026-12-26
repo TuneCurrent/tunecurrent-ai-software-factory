@@ -1,6 +1,6 @@
 # 30-day plan
 
-Days 1 through 11 are implemented. Day 11.1 verified the fixed synthetic suite in a dedicated ARM64 VM. Days 12 onward are proposed.
+Days 1 through 12 are implemented locally. Day 11.1 verified the fixed synthetic suite in a dedicated ARM64 VM. Days 13 onward are proposed.
 
 | Day | Deliverable |
 | --- | --- |
@@ -16,7 +16,7 @@ Days 1 through 11 are implemented. Day 11.1 verified the fixed synthetic suite i
 | 10 | Add repository allowlists and scoped checkout rules |
 | 11 | Build isolated execution sandbox with resource limits |
 | 12 | Test containment, prompt injection and secret handling |
-| 13 | Produce coding patches in isolated workspaces |
+| 13 | Propose review-only patches from verified isolated workspaces |
 | 14 | Run bounded test jobs and capture results |
 | 15 | Review diffs and present findings in the dashboard |
 | 16 | Connect stages with LangGraph |

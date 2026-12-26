@@ -142,3 +142,13 @@ architecture, cgroup version and security options before creation. The guest
 checks exact UID/GID ranges and all five capability sets before accepting input.
 Docker Desktop remains the database and kind engine. No automatic fallback.
 See [ADR 0007](adr/0007-execution-sandbox.md).
+
+## Day 12 boundary hardening
+
+A snapshot handoff requires the original active manager instance's snapshot,
+exact task binding and revalidated bytes. The Docker preflight additionally
+pins the ARM64 config ID and default environment fingerprint. An ephemeral
+challenge binds guest markers to the current attach session. Cleanup requires
+a matching removal receipt and an empty exact-ID listing. Neither the
+challenge nor a development approval authenticates a principal. See
+[ADR 0008](adr/0008-adversarial-test-boundaries.md) for limitations.
