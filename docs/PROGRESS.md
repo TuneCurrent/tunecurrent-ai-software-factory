@@ -99,4 +99,11 @@ positive controls. Three synthetic canary cases had zero observed exact leaks.
 428 offline, 23 PostgreSQL and 23 frontend tests passed. Both live targets
 passed with all 18 containers removed. No pin rotation, migration or new
 execution authority. [Evidence and remaining risks](security/day-12-results.md).
-Publication and remote CI require explicit push authorization.
+Published 04cf155. Both jobs passed in GitHub Actions run 52010380575.
+
+## Day 13 — Review-only patches
+
+[Live evidence](specs/day-13.md) includes a cold Qwen4 correction, independent
+validation, immutable persistence and identical review after restart. Revision
+0005 preserved previous data. 513 offline, 37 PostgreSQL and 23 frontend
+tests passed. No generated code ran. Day 14 requires separate test authority.

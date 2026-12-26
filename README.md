@@ -266,3 +266,14 @@ reports denials, allowed data flows, injected failures, synthetic canaries,
 live containment evidence and untested risks. Follow the [reproduction
 steps](docs/specs/day-12.md) without exposing raw inputs or operator pins.
 Generated code execution remains disabled.
+
+## Review-only patch proposals
+
+Use a migrated development database (Alembic 0005). Both smoke commands
+create a synthetic job and task, then persist only a validated proposal.
+Run `make patch-demo` for mocked inference. With explicit operator approval
+and the exact installed local model, `make patch-live` makes one live request.
+Neither command runs the proposed code. To verify a stored fixture, run
+`.venv/bin/python -m scripts.patch review UUID --synthetic`. Add `--diff`
+only in a private terminal. The review includes source excerpts when requested.
+See [Day 13](docs/specs/day-13.md) for grants, CLI details and evidence.

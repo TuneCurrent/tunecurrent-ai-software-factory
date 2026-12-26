@@ -1,16 +1,17 @@
-# Handoff after Day 12
+# Handoff after Day 13
 
-Read AGENTS.md, README.md, architecture, progress, roadmap, specs/day-12.md,
-security/day-12-results.md and ADRs 0006 through 0008. Check status, remote, commits and CI before editing. Use make
-setup and make frontend-install on a fresh checkout. Preserve .factory/db.env,
-development PostgreSQL on 127.0.0.1:55436, backups and named volume. Alembic
-0004 is current. The live one-step proposal in specs/day-09.md survived a
-factory-only restart. No additional inference is necessary for this work.
+Read AGENTS.md, README, architecture, roadmap, progress, specs/day-13.md,
+ADR 0009 and Day 12 security results. Verify status, remote and both CI jobs.
+Preserve .factory/db.env, backups, PostgreSQL on 127.0.0.1:55436, revision
+0005 and named volume. Do not recreate the database. Use make db-up
+DB_START_EXISTING=1 for a stopped existing container on desktop-linux.
+Verify live evidence without inference using
+`.venv/bin/python -m scripts.patch review 85d666e3-a782-472d-abda-01ce01331830 --synthetic`.
+No real grants exist. Review remains non-executable.
 
-Run make repository-demo, make check (428 offline), make db-test-up,
-make db-test (23), make db-test-stop, make db-check, make frontend-check
-(23) and make frontend-build. CI covers backend, isolated DB and frontend.
-No real repository grants exist. Never derive policy from task or plan text.
+Run make check (513 offline), make repository-demo, make db-test-up,
+make db-test (37), make db-test-stop, make db-check, make frontend-check
+(23) and make frontend-build. Smoke commands write new fixture data.
 
 ## Dedicated sandbox
 
@@ -23,18 +24,14 @@ database Make targets. Verify the sandbox is empty with
 `docker --context colima-factory-sandbox ps -aq`. Never prune. No model,
 repository code or approval may initiate a run.
 
-## Day 13 — Review-only patch proposals
+## Day 14 — Bounded test jobs and result capture
 
-Inspect contracts, tasks, repository policy, workspace manager and Day 12
-tests. Design patch generation against a current immutable task and an
-operator-approved exact Git snapshot. Independently validate repository,
-base SHA, revision, digest, exact paths, file-change and output budgets.
-Reject new unrelated paths, hidden components, renames or mode changes that
-expand scope. Recheck freshness and preimage hashes before review. Keep
-patches separate from source. Require human review and retain execution denial.
-
-Never automatically modify a source repository, execute generated commands,
-merge or deploy. The synthetic runner remains fixed. Extend canary and
-injection tests to patch metadata and diagnostics. Follow the Day 12 operator
-procedure for uncertain cleanup. The Day 12 commit is local pending explicit
-push authorization. Verify both remote jobs after publication.
+Design a separate execution path. Pin proposal UUID and digest, revalidate
+current task, repository grant, commit, preimages and canonical diff. Verify
+materialization only in a disposable workspace. Require independently approved
+test command definitions and explicit execution authorization separate from
+development approval. Keep the fixed synthetic runner unchanged. Enforce
+sandbox isolation, resource limits, network denial, bounded output and
+artifact retention. Capture results against immutable identity. Test cancellation,
+cleanup and uncertain cleanup failures using the Day 12 procedure. No automatic
+merge or deployment. No execution is authorized by this handoff.

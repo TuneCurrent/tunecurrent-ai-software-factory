@@ -63,7 +63,11 @@ db-init:
 	fi
 	@umask 077; set -C; if [ ! -e .factory/db.env ]; then $(BIN)/python -c 'import secrets; print("FACTORY_POSTGRES_PASSWORD="+secrets.token_hex(32)); print("FACTORY_TEST_PASSWORD="+secrets.token_hex(32))' > .factory/db.env; fi
 db-up: db-init
+ifeq ($(DB_START_EXISTING),1)
+	$(COMPOSE) start --wait db
+else
 	$(COMPOSE) up -d --build --wait db
+endif
 db-stop:
 	$(COMPOSE) stop db
 db-migrate:
@@ -75,7 +79,7 @@ db-test-up: db-init
 db-test-stop:
 	$(COMPOSE) stop db-test
 db-test:
-	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_postgres.py tests/test_vector_db.py tests/test_tasks_db.py tests/test_plans_db.py
+	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_postgres.py tests/test_vector_db.py tests/test_tasks_db.py tests/test_plans_db.py tests/test_patch_db.py
 
 .PHONY: retrieval-demo
 retrieval-demo:
@@ -90,3 +94,9 @@ sandbox-demo:
 	$(BIN)/python -m scripts.sandbox_demo
 sandbox-live:
 	FACTORY_SANDBOX_LIVE=1 $(BIN)/python -m pytest -q -s -m sandbox_live tests/test_sandbox.py
+
+.PHONY: patch-demo patch-live
+patch-demo:
+	$(BIN)/python -m scripts.patch smoke --mock --persist
+patch-live:
+	$(BIN)/python -m scripts.patch smoke --live --persist

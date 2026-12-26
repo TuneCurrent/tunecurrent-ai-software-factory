@@ -152,3 +152,15 @@ challenge binds guest markers to the current attach session. Cleanup requires
 a matching removal receipt and an empty exact-ID listing. Neither the
 challenge nor a development approval authenticates a principal. See
 [ADR 0008](adr/0008-adversarial-test-boundaries.md) for limitations.
+
+## Review-only patches
+
+The local CLI resolves a current immutable task through the existing repository
+policy and reads a bounded selection from a verified disposable checkout.
+A single gated Ollama request returns untrusted edit data. The validator
+reconstructs proposed bytes in memory, checks syntax and derives file hashes
+and unified diff. No database transaction spans inference. The service
+revalidates source and task before committing an immutable proposal.
+Review repeats provenance and reconstruction checks. No path connects this
+store to the fixed synthetic runner. See [ADR 0009](adr/0009-review-only-patch-proposals.md)
+and [Day 13 evidence](specs/day-13.md).

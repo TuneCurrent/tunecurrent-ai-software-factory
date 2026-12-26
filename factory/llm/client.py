@@ -122,3 +122,28 @@ class OllamaClient:
                 raise OllamaUnavailable("Ollama unavailable") from None
             except ValidationError:
                 raise MalformedResponse("Invalid generation response") from None
+
+    async def model_digest(self) -> str:
+        """Resolve the configured local tag without loading or pulling a model."""
+        import json
+        import re
+
+        try:
+            async with self._http.stream("GET", "/api/tags") as response:
+                if response.status_code != 200:
+                    raise OllamaUnavailable("Local inventory unavailable")
+                body = bytearray()
+                async for part in response.aiter_bytes():
+                    body.extend(part)
+                    if len(body) > 1048576:
+                        raise MalformedResponse("Inventory too large")
+                matches = [
+                    m["digest"] for m in json.loads(body)["models"] if m["name"] == self._model
+                ]
+                if not matches:
+                    raise ModelMissing("Configured model unavailable")
+                if len(matches) != 1 or not re.fullmatch("[a-f0-9]{64}", matches[0]):
+                    raise MalformedResponse("Invalid model digest")
+                return str(matches[0])
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, RecursionError):
+            raise OllamaUnavailable("Local inventory unavailable") from None
