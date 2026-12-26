@@ -285,5 +285,5 @@ proposal. [Operator procedure](docs/specs/day-14.md) covers planning,
 request, verification, cancellation, recovery and result review. Only the two
 pinned pricing inputs are eligible. A proposal, task decision or CLI request
 cannot authorize execution. No real repository grant exists. The development
-database remains at 0005 pending permission for migration. See the
-[separate live acceptance request](docs/security/day-14-results.md).
+database is at 0006. Both one-use permits were consumed. See the
+[live acceptance evidence](docs/security/day-14-results.md).

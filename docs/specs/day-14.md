@@ -1,6 +1,8 @@
 # Day 14 — Bounded test jobs and result capture
 
-Local implementation and simulated checks complete. No live execution approved.
+Live pricing acceptance verified on revision 0006. Both permits are spent.
+The original failed all five checks as expected and the patch passed all five.
+Both reviews matched after restart. Any further execution needs new approval.
 See [ADR 0010](../adr/0010-bounded-test-jobs.md) and
 [security results](../security/day-14-results.md).
 

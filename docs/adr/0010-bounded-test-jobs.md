@@ -1,6 +1,8 @@
 # ADR 0010 — Single-use operator permits for pricing tests
 
-Accepted for local implementation. Live acceptance is pending.
+Accepted. Both live pricing controls passed their expected outcomes on the
+pinned engine. Distinct permits were consumed and both records survived a
+factory database restart. See [evidence](../security/day-14-results.md).
 
 A reviewed change and a task decision cannot grant process authority.
 Use a local, owner-only permit outside the repository. Bind its random
