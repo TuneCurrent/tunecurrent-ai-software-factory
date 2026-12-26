@@ -12,6 +12,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
+from factory.sandbox import docker
 from factory.sandbox.docker import (
     LABEL,
     Capture,
@@ -304,12 +305,85 @@ def test_no_arbitrary_text() -> None:
         engine.inspect(uuid4(), "unrelated")
 
 
-def test_preflight(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_routing(monkeypatch: pytest.MonkeyPatch) -> None:
+    for variable in ("DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG", "HOME"):
+        monkeypatch.setenv(variable, "desktop-linux")
     engine = Docker()
-    replies = iter(["unix:///local", "linux aarch64 2 [name=seccomp,profile=builtin]"])
-    monkeypatch.setattr(engine, "call", lambda *args: next(replies))
-    with pytest.raises(NamespaceRequired):
+    assert engine.argv == [
+        "docker",
+        "--host",
+        f"unix://{docker.HOME}/.colima/factory-sandbox/docker.sock",
+    ]
+    assert "desktop-linux" not in engine.env.values()
+    with pytest.raises(TypeError):
+        Docker(**cast(Any, {"endpoint": "desktop-linux"}))
+
+
+@pytest.mark.parametrize(
+    "old,new,error",
+    [
+        ("factory-id", "other-id", Identity),
+        ("colima-factory-sandbox", "docker-desktop", Identity),
+        ("100000.100000", "0.0", Identity),
+        ("aarch64", "x86_64", Identity),
+        (" 2 ", " 1 ", Identity),
+        ("name=seccomp,profile=builtin", "", Unsafe),
+        ("name=userns", "", NamespaceRequired),
+    ],
+)
+def test_preflight(
+    monkeypatch: pytest.MonkeyPatch, old: str, new: str, error: type[Exception]
+) -> None:
+    engine = Docker()
+    monkeypatch.setattr(docker, "pinned_id", lambda: "factory-id")
+    info = (
+        "factory-id colima-factory-sandbox /var/lib/docker/100000.100000 linux aarch64 2 "
+        "[name=seccomp,profile=builtin name=userns]"
+    )
+    monkeypatch.setattr(engine, "call", lambda *args: info.replace(old, new))
+    with pytest.raises(error):
         engine.preflight()
+
+
+def test_private_socket(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root = tmp_path.resolve()
+    pin = root / "id"
+    pin.write_text(str(uuid4()) + "\n")
+    pin.chmod(0o600)
+    sock = root / "s"
+    monkeypatch.setattr(docker, "PIN", pin)
+    monkeypatch.setattr(docker, "SOCKET", sock)
+    sock.touch(mode=0o600)
+    with pytest.raises(Identity):
+        docker.pinned_id()
+    # No socket bind or live engine required by the offline suite.
+    monkeypatch.setattr(Path, "is_socket", lambda self: True)
+    assert docker.pinned_id() == pin.read_text().strip()
+    for file in (sock, pin):
+        file.chmod(0o644)
+        with pytest.raises(Identity):
+            docker.pinned_id()
+        file.chmod(0o600)
+    link = root / "alias"
+    link.symlink_to(sock)
+    monkeypatch.setattr(docker, "SOCKET", link)
+    with pytest.raises(Identity):
+        docker.pinned_id()
+
+
+@pytest.mark.parametrize("invalid", ["bad", "x" * 36, "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA"])
+def test_invalid_pin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, invalid: str) -> None:
+    root = tmp_path.resolve()
+    sock = root / "sock"
+    sock.touch(mode=0o600)
+    pin = root / "id"
+    pin.write_text(invalid + "\n")
+    pin.chmod(0o600)
+    monkeypatch.setattr(docker, "SOCKET", sock)
+    monkeypatch.setattr(docker, "PIN", pin)
+    monkeypatch.setattr(Path, "is_socket", lambda self: True)
+    with pytest.raises((Identity, ValueError)):
+        docker.pinned_id()
 
 
 @pytest.mark.parametrize("mode", ["flood", "timeout", "pass"])

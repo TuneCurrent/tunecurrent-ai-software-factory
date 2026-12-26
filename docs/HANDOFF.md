@@ -1,4 +1,4 @@
-# Handoff after Day 11 implementation
+# Handoff after Day 11.1
 
 Read AGENTS.md, README.md, architecture, progress, roadmap, specs/day-10.md, specs/day-11.md
 and ADRs 0006 and 0007. Check status, remote, commits and CI before editing. Use make
@@ -7,23 +7,21 @@ development PostgreSQL on 127.0.0.1:55436, backups and named volume. Alembic
 0004 is current. The live one-step proposal in specs/day-09.md survived a
 factory-only restart. No additional inference is necessary for this work.
 
-Run make repository-demo, make check (338 offline), make db-test-up,
+Run make repository-demo, make check (349 offline), make db-test-up,
 make db-test (17), make db-test-stop, make db-check, make frontend-check
 (23) and make frontend-build. CI covers backend, isolated DB and frontend.
 No real repository grants exist. Never derive policy from task or plan text.
 
-## Close Day 11 before relying on containment
+## Dedicated sandbox
 
-The desktop-linux VM has identity user/group maps. The ordinary suite passed,
-but both sandbox targets correctly stopped before fixtures. Preserve the
-current daemon, database and kind nodes. A dedicated Linux ARM64 engine
-with private remapped user namespaces, cgroup v2 and built-in seccomp is
-needed. Review the fixed context selection in factory/sandbox/docker.py for
-that isolated engine. Verify its local socket, pin from ADR 0007 and run
-make sandbox-live. Require all eight fixture outcomes, a second clean scratch
-run, unchanged snapshot hashes, observed exits and zero residual containers.
-Record evidence in specs/day-11.md. Do not weaken preflight. Day 11 publication
-is pending authorization. Verify both Actions jobs after a permitted push.
+Day 11.1 passed make sandbox-demo and make sandbox-live on opposite sides
+of a VM restart. See specs/day-11.md for the evidence and ADR 0007 for
+provisioning. Use the README restart command with --mount none and
+--activate=false. Preserve the operator pin. The Docker Desktop context
+must remain desktop-linux. Set DOCKER_CONTEXT=desktop-linux for local
+database Make targets. Verify the sandbox is empty with
+`docker --context colima-factory-sandbox ps -aq`. Never prune. No model,
+repository code or approval may initiate a run.
 
 ## Day 12 — Adversarial containment and secret handling
 

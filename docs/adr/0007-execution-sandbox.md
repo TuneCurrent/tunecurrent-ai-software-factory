@@ -1,6 +1,6 @@
 # ADR 0007 — Fail-closed Docker fixture runner
 
-Accepted design, pending live containment verification.
+Accepted. Verified with the Day 11.1 fixed synthetic suite.
 
 ## Trust boundary
 
@@ -43,11 +43,14 @@ seccomp filter mode, capabilities, no-new-privileges, cgroups, loopback,
 root mount, scratch and nofile before READY. Strict checks may reject
 unrecognized Docker variants, including alternative isolation mechanisms.
 Docker Desktop runs within a VM. Native Linux shares the host kernel and
-needs independently verified namespace and resource enforcement. This
-adapter targets the local desktop-linux Unix context and ARM64 only.
-Never reconfigure a shared daemon to satisfy this test. Provision a separate
-isolated engine with UID/GID remapping and cgroup v2, then review the fixed
-context binding for that environment before rerunning.
+needs independently verified namespace and resource enforcement. Only
+the dedicated factory-sandbox ARM64 VM qualifies. The adapter derives the
+Unix socket from the operating system account, ignores Docker host/context
+environment overrides and checks owner, mode, canonical path, socket type and
+a private daemon ID pin. It requires colima-factory-sandbox, the remapped
+Docker root, Linux aarch64, cgroup v2, builtin seccomp and userns. Docker
+Desktop stays separate. A changed daemon requires independent operator review.
+Never silently replace the pin or switch to another endpoint.
 
 ## Transfer and lifecycle
 
@@ -76,3 +79,74 @@ before manual recovery. Never prune or delete by prefix.
 Before any broader use require live evidence for every fixture, independent
 review of the trust boundary, stronger isolation for hostile workloads,
 secret handling, adversarial tests and a separate authorization design.
+
+## Day 11.1 provisioning record
+
+Homebrew 7.0.22 installed Colima 0.10.3 and Lima 2.3.2. Docker CLI 29.9.2
+talks to Docker Engine 29.5.2 inside Ubuntu 24.04.4 LTS, Linux
+6.8.0-117-generic aarch64 under Apple VZ. The VM has two CPUs, 2 GiB RAM,
+a 15 GiB Docker data disk and a distinct 10 GiB root disk. Use a fresh
+profile only. Check tool versions, free disk, memory pressure and existing
+contexts first. Do not reuse or overwrite a profile, range or pin.
+
+```sh
+brew install colima
+colima start factory-sandbox --arch aarch64 --vm-type vz --cpu 2 --memory 2 \
+  --disk 15 --root-disk 10 --runtime docker --mount none --activate=false \
+  --ssh-config=false --ssh-agent=false --kubernetes=false --binfmt=false \
+  --vz-rosetta=false --network-address=false --port-forwarder none --template=false
+colima ssh -p factory-sandbox -- hostname
+colima ssh -p factory-sandbox -- findmnt -t virtiofs,9p,fuse.sshfs
+colima ssh -p factory-sandbox -- cat /etc/subuid /etc/subgid
+```
+
+Require hostname colima-factory-sandbox, no shared host filesystems (findmnt
+returns 1 when none match), no host home tree, no agent forwarding and
+unallocated IDs 100000 through 165535 in both maps. On this new VM only,
+create the locked service account and stop the profile.
+
+```sh
+colima ssh -p factory-sandbox -- sudo useradd --system --no-create-home --user-group --shell /usr/sbin/nologin dockremap
+colima ssh -p factory-sandbox -- sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 dockremap
+colima stop factory-sandbox
+```
+
+In the operator's local `~/.colima/factory-sandbox/colima.yaml`, replace the
+empty docker mapping only. Preserve all isolation settings. Never apply
+this to the Desktop daemon. The classic overlay2 store is isolated from any
+existing image store.
+
+```yaml
+docker:
+  userns-remap: default
+  features:
+    containerd-snapshotter: false
+```
+
+```sh
+colima start factory-sandbox --mount none --activate=false --ssh-config=false --ssh-agent=false --port-forwarder none
+docker context show
+docker --context colima-factory-sandbox context inspect colima-factory-sandbox --format '{{.Endpoints.docker.Host}}'
+docker --context colima-factory-sandbox info --format '{{.Name}} {{.DockerRootDir}} {{.Architecture}} {{.CgroupVersion}} {{.SecurityOptions}}'
+colima ssh -p factory-sandbox -- grep '^dockremap:' /etc/subuid /etc/subgid
+```
+
+Check the default remains desktop-linux, the endpoint is the profile's own
+docker.sock, root is /var/lib/docker/100000.100000 and the two ranges are
+dockremap:100000:65536. Repeat mount checks. Only after independent identity
+verification, enroll the daemon once with exclusive creation. The pin and
+VM configuration remain outside Git.
+
+```sh
+(umask 077; set -C; docker --context colima-factory-sandbox info --format '{{.ID}}' > "$HOME/.colima/factory-sandbox/factory-engine-id")
+docker --context colima-factory-sandbox pull --platform linux/arm64 python@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
+make sandbox-demo
+colima stop factory-sandbox
+```
+
+Use the same explicit start flags on every restart. Do not expose the daemon
+over TCP. The VM needs management and image-pull connectivity. Workloads
+have only loopback. The daemon and local profile owner remain trusted.
+Daemon-wide remapping reuses the subordinate range across containers.
+A same-user attacker can replace local configuration or race socket checks.
+VM isolation, remapping and fixed tests do not establish hostile-code safety.

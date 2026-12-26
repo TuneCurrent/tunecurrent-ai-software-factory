@@ -23,7 +23,10 @@ def check_kernel(cpu: int, memory: int, pids: int, scratch: int) -> None:
     status = dict(line.split(":", 1) for line in Path("/proc/self/status").read_text().splitlines())
     require(os.getuid() == os.getgid() == 65532 and int(status["NoNewPrivs"]) == 1)
     require(
-        int(status["Seccomp"]) == 2 and int(status["CapEff"], 16) == int(status["CapBnd"], 16) == 0
+        int(status["Seccomp"]) == 2
+        and all(
+            int(status[key], 16) == 0 for key in ("CapInh", "CapPrm", "CapEff", "CapBnd", "CapAmb")
+        )
     )
     require(resource.getrlimit(resource.RLIMIT_NOFILE) == (128, 128))
     require(set(os.listdir("/sys/class/net")) == {"lo"})
@@ -43,7 +46,7 @@ def check_kernel(cpu: int, memory: int, pids: int, scratch: int) -> None:
     for kind in ("uid", "gid"):
         mapping = Path(f"/proc/self/{kind}_map").read_text().splitlines()
         ranges = [tuple(map(int, line.split())) for line in mapping]
-        if not ranges or any(host == 0 or host == inside for inside, host, _ in ranges):
+        if ranges != [(0, 100000, 65536)]:
             raise SystemExit(90)
         require(any(start <= 65532 < start + size for start, _, size in ranges))
 

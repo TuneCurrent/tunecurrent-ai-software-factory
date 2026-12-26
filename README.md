@@ -237,21 +237,23 @@ Use only canonical absolute Path objects and a task key from the current
 revision. No checkout runs code. See [limits](docs/specs/day-10.md) and
 [host assumptions](docs/adr/0006-repository-boundaries.md).
 
-## Day 11 synthetic sandbox (live acceptance blocked)
+## Day 11.1 synthetic sandbox
 
-Only trusted local fixtures are supported. The current Docker Desktop engine
-lacks mandatory user namespace remapping. Both targets refuse this host.
-Do not disable the gate or reconfigure the shared daemon. On a separately
-verified compatible engine, explicitly provision the pinned image and choose
-one target per suite run.
+Use the dedicated Colima profile only. First-time operators must follow
+[ADR 0007](docs/adr/0007-execution-sandbox.md) to provision and pin the VM.
+For an existing verified profile, start it if stopped and choose one suite.
 
 ```sh
-docker pull --platform linux/arm64 python@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
+colima start factory-sandbox --mount none --activate=false --ssh-config=false --ssh-agent=false --port-forwarder none
 make sandbox-demo
 # Equivalent opt-in pytest suite
 make sandbox-live
+docker --context colima-factory-sandbox ps -aq
+colima stop factory-sandbox
 ```
 
-No user commands, generated code, approval triggers or host mounts. See
-[observations and pending checks](docs/specs/day-11.md) and
-[exact isolation policy](docs/adr/0007-execution-sandbox.md).
+Keep Docker Desktop as the default. Use `DOCKER_CONTEXT=desktop-linux` for
+local database targets. The sandbox adapter pins its own Unix socket and
+daemon ID. It accepts no arbitrary commands, generated code or host mounts.
+See [measured results](docs/specs/day-11.md). The fixed probes establish
+limited containment evidence only.

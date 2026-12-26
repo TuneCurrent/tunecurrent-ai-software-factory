@@ -82,3 +82,12 @@ identity mappings inside Docker Desktop. Both opt-in targets refused to
 start fixtures. No engine changes. [Results and remaining tests](specs/day-11.md).
 338 offline, 17 database and 23 frontend tests passed. Build and drift checks
 passed. Publishing requires explicit operator authorization.
+
+## Day 11.1 — Dedicated runtime verified locally
+
+Colima factory-sandbox resolved the identity-map blocker. All eight fixtures
+and repeated scratch checks passed in both targets across an independent
+restart. No containers remained. Original services, backups and credentials
+matched the baseline. The 389 regression tests passed, plus one opt-in live
+suite. See [effective controls](specs/day-11.md) and [setup](adr/0007-execution-sandbox.md).
+Day 12 begins with synthetic adversarial tests. Generated execution stays disabled.

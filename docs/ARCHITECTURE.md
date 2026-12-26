@@ -135,4 +135,10 @@ kernel controls must both pass before input transfer. The read probe streams
 verified bytes to sealed memory files. Writable scratch is a separate tmpfs.
 The result contains only bounded control evidence. There is no connection
 from approvals, plans, models, the API or workers. No new database objects.
-This host fails the private user namespace requirement. See [ADR 0007](adr/0007-execution-sandbox.md).
+Day 11.1 routes every sandbox call to the private Unix socket of the
+factory-sandbox Colima profile. The operator pins its daemon UUID outside
+the checkout. The adapter checks that ID, VM name, remapped data root,
+architecture, cgroup version and security options before creation. The guest
+checks exact UID/GID ranges and all five capability sets before accepting input.
+Docker Desktop remains the database and kind engine. No automatic fallback.
+See [ADR 0007](adr/0007-execution-sandbox.md).

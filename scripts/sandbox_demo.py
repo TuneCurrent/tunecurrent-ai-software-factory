@@ -16,12 +16,12 @@ def demo() -> None:
         engine.preflight()
     except NamespaceRequired:
         raise SystemExit(
-            "Blocked: desktop-linux lacks advertised user namespace remapping. "
+            "Blocked: colima-factory-sandbox lacks advertised user namespace remapping. "
             "Use a dedicated remapped engine. No fixture started."
         ) from None
     except ERRORS:
         raise SystemExit(
-            "Check desktop-linux, built-in seccomp, cgroup v2 and pinned arm64 image"
+            "Check factory-sandbox socket, engine ID, remapping, seccomp, cgroups and image"
         ) from None
     with TemporaryDirectory() as base:
         manager, key, spec, grant = fixture(Path(base).resolve())

@@ -1,9 +1,11 @@
-"""Private Docker Desktop CLI adapter. Never inherit Docker host or proxy options."""
+"""Dedicated local Colima adapter. Never inherit Docker host or proxy options."""
 
 import json
 import os
+import pwd
 import re
 import selectors
+import stat
 import subprocess
 import time
 from dataclasses import dataclass
@@ -201,10 +203,32 @@ def _attach(
         c.timeout = True
 
 
+HOME = Path(pwd.getpwuid(os.getuid()).pw_dir)
+PROFILE = HOME / ".colima/factory-sandbox"
+SOCKET = PROFILE / "docker.sock"
+PIN = PROFILE / "factory-engine-id"
+
+
+def pinned_id() -> str:
+    for path in (SOCKET, PIN):
+        info = path.lstat()
+        if path.resolve(strict=True) != path or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise Identity
+    if not SOCKET.is_socket() or not stat.S_ISREG(info.st_mode) or info.st_size != 37:
+        raise Identity
+    value = PIN.read_text().strip()
+    if str(UUID(value)) != value:
+        raise Identity
+    return value
+
+
 class Docker:
     def __init__(self) -> None:
-        self.argv = ["docker", "--context", "desktop-linux"]
-        self.env = {"PATH": os.environ["PATH"], "HOME": str(Path.home()), "LANG": "C"}
+        self.env = {"PATH": os.environ["PATH"], "HOME": str(HOME), "LANG": "C"}
+
+    @property
+    def argv(self) -> list[str]:
+        return ["docker", "--host", "unix://" + str(SOCKET)]
 
     def call(self, *args: str) -> str:
         end = time.monotonic() + 8
@@ -238,19 +262,20 @@ class Docker:
                     proc.kill()
 
     def preflight(self) -> None:
-        endpoint = self.call(
-            "context", "inspect", "desktop-linux", "--format", "{{.Endpoints.docker.Host}}"
-        )
-        if not endpoint.startswith("unix:///"):
-            raise Unsafe
+        expected = pinned_id()
         info = self.call(
             "info",
             "--format",
-            "{{.OSType}} {{.Architecture}} {{.CgroupVersion}} {{.SecurityOptions}}",
+            "{{.ID}} {{.Name}} {{.DockerRootDir}} {{.OSType}} {{.Architecture}} "
+            "{{.CgroupVersion}} {{.SecurityOptions}}",
         )
-        if not info.startswith("linux aarch64 2 ") or "name=seccomp,profile=builtin" not in info:
+        prefix = f"{expected} colima-factory-sandbox /var/lib/docker/100000.100000 linux aarch64 2 "
+        if not info.startswith(prefix):
+            raise Identity
+        options = info.removeprefix(prefix).strip("[]").split()
+        if "name=seccomp,profile=builtin" not in options:
             raise Unsafe
-        if "name=userns" not in info.replace("[", " ").replace("]", " ").split():
+        if "name=userns" not in options:
             raise NamespaceRequired
         self.image = json.loads(self.call("image", "inspect", IMAGE, "--format", "{{json .}}"))
         if (
