@@ -164,3 +164,20 @@ revalidates source and task before committing an immutable proposal.
 Review repeats provenance and reconstruction checks. No path connects this
 store to the fixed synthetic runner. See [ADR 0009](adr/0009-review-only-patch-proposals.md)
 and [Day 13 evidence](specs/day-13.md).
+
+## Authorized bounded tests
+
+```text
+Day 13 immutable proposal + fresh synthetic Git snapshot
+               ↓ independent revalidation
+pricing-v1 plan + operator file → PostgreSQL reservation
+               ↓ verified immutable bytes
+dedicated Colima → kernel checks → sealed input → fixed harness
+               ↓ checked exit, bounded protocol, verified removal
+frozen evidence → independent CLI review
+```
+
+The Day 11 runner remains fixed and separate. The new local CLI uses shared
+isolation and transfer primitives. No public trigger or execution from a task.
+See [ADR 0010](adr/0010-bounded-test-jobs.md) and the
+[Day 14 lifecycle](specs/day-14.md). Cleanup uncertainty blocks new work.

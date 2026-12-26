@@ -107,3 +107,12 @@ Published 04cf155. Both jobs passed in GitHub Actions run 52010380575.
 validation, immutable persistence and identical review after restart. Revision
 0005 preserved previous data. 513 offline, 37 PostgreSQL and 23 frontend
 tests passed. No generated code ran. Day 14 requires separate test authority.
+
+## Day 14 — Implemented locally, live acceptance pending
+
+583 offline Python, 51 PostgreSQL and 23 frontend tests passed (657 total).
+Ruff, strict mypy, repository demo and frontend build passed. Revision 0006
+was verified on a restored copy. Development remains at 0005. Simulated
+pricing outcomes and authorization boundaries passed. Live execution,
+controlled restart, push and remote CI remain pending.
+See [evidence](security/day-14-results.md).

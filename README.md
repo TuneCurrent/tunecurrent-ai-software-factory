@@ -277,3 +277,13 @@ Neither command runs the proposed code. To verify a stored fixture, run
 `.venv/bin/python -m scripts.patch review UUID --synthetic`. Add `--diff`
 only in a private terminal. The review includes source excerpts when requested.
 See [Day 13](docs/specs/day-13.md) for grants, CLI details and evidence.
+
+## Day 14 bounded test jobs
+
+Run `make test-definitions` and `make execution-check` without executing a
+proposal. [Operator procedure](docs/specs/day-14.md) covers planning,
+request, verification, cancellation, recovery and result review. Only the two
+pinned pricing inputs are eligible. A proposal, task decision or CLI request
+cannot authorize execution. No real repository grant exists. The development
+database remains at 0005 pending permission for migration. See the
+[separate live acceptance request](docs/security/day-14-results.md).

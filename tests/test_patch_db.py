@@ -140,7 +140,7 @@ def test_patch_db(tmp_path: Path, case: str) -> None:
                 for stmt in (
                     "UPDATE patch_proposals SET content='{}'",
                     "DELETE FROM patch_proposals",
-                    "TRUNCATE patch_proposals",
+                    "TRUNCATE patch_proposals, bounded_jobs",
                 ):
                     with pytest.raises(IntegrityError):
                         async with engine.begin() as conn:

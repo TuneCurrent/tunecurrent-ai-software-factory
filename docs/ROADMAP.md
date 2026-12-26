@@ -1,6 +1,6 @@
 # 30-day plan
 
-Days 1 through 13 are implemented locally. Day 11.1 verified the fixed synthetic suite in a dedicated ARM64 VM. Days 14 onward are proposed.
+Days 1 through 13 are implemented locally. Day 11.1 verified the fixed synthetic suite in a dedicated ARM64 VM. Day 14 is implemented locally with live acceptance pending. Days 15 onward are proposed.
 
 | Day | Deliverable |
 | --- | --- |

@@ -79,7 +79,7 @@ db-test-up: db-init
 db-test-stop:
 	$(COMPOSE) stop db-test
 db-test:
-	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_postgres.py tests/test_vector_db.py tests/test_tasks_db.py tests/test_plans_db.py tests/test_patch_db.py
+	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_postgres.py tests/test_vector_db.py tests/test_tasks_db.py tests/test_plans_db.py tests/test_patch_db.py tests/test_execution_db.py
 
 .PHONY: retrieval-demo
 retrieval-demo:
@@ -100,3 +100,9 @@ patch-demo:
 	$(BIN)/python -m scripts.patch smoke --mock --persist
 patch-live:
 	$(BIN)/python -m scripts.patch smoke --live --persist
+
+.PHONY: test-definitions execution-check
+test-definitions:
+	$(BIN)/python -m scripts.bounded definitions
+execution-check:
+	$(BIN)/python -m pytest -q tests/test_execution.py
