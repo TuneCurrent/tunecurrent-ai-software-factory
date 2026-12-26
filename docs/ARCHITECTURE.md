@@ -127,3 +127,12 @@ Git and filesystem work is synchronous inside this local context manager.
 No web route, queue, checkout registry or runtime authority was added.
 The workspace is disposable. [ADR 0006](adr/0006-repository-boundaries.md)
 defines the trust boundary and [Day 10](specs/day-10.md) describes the manifest.
+
+## Day 11 trusted fixtures
+
+The local sandbox demo invokes a fixed Docker adapter. Creation and actual
+kernel controls must both pass before input transfer. The read probe streams
+verified bytes to sealed memory files. Writable scratch is a separate tmpfs.
+The result contains only bounded control evidence. There is no connection
+from approvals, plans, models, the API or workers. No new database objects.
+This host fails the private user namespace requirement. See [ADR 0007](adr/0007-execution-sandbox.md).

@@ -84,3 +84,9 @@ retrieval-demo:
 .PHONY: repository-demo
 repository-demo:
 	$(BIN)/python -m scripts.repository_demo
+
+.PHONY: sandbox-demo sandbox-live
+sandbox-demo:
+	$(BIN)/python -m scripts.sandbox_demo
+sandbox-live:
+	FACTORY_SANDBOX_LIVE=1 $(BIN)/python -m pytest -q -s -m sandbox_live tests/test_sandbox.py

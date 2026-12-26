@@ -73,3 +73,12 @@ Day 10 added deny-by-default policy, raw Git verification and private exact-file
 snapshots. The demo passed. Ruff and strict mypy passed, 281 offline tests,
 17 PostgreSQL cases and 23 frontend tests passed. Production frontend build
 succeeded. Alembic remains 0004 with no drift. No real repository is enabled.
+
+## Day 11 — Implementation local, live containment blocked
+
+The pinned capability probe verified CPU, memory, swap, pids, seccomp,
+no-new-privileges and effective capability settings. UID/GID maps were
+identity mappings inside Docker Desktop. Both opt-in targets refused to
+start fixtures. No engine changes. [Results and remaining tests](specs/day-11.md).
+338 offline, 17 database and 23 frontend tests passed. Build and drift checks
+passed. Publishing requires explicit operator authorization.

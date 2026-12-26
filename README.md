@@ -236,3 +236,22 @@ async with manager.checkout(sessions, task_key, ("src/demo.py",)) as snapshot:
 Use only canonical absolute Path objects and a task key from the current
 revision. No checkout runs code. See [limits](docs/specs/day-10.md) and
 [host assumptions](docs/adr/0006-repository-boundaries.md).
+
+## Day 11 synthetic sandbox (live acceptance blocked)
+
+Only trusted local fixtures are supported. The current Docker Desktop engine
+lacks mandatory user namespace remapping. Both targets refuse this host.
+Do not disable the gate or reconfigure the shared daemon. On a separately
+verified compatible engine, explicitly provision the pinned image and choose
+one target per suite run.
+
+```sh
+docker pull --platform linux/arm64 python@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
+make sandbox-demo
+# Equivalent opt-in pytest suite
+make sandbox-live
+```
+
+No user commands, generated code, approval triggers or host mounts. See
+[observations and pending checks](docs/specs/day-11.md) and
+[exact isolation policy](docs/adr/0007-execution-sandbox.md).

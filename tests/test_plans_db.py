@@ -28,6 +28,8 @@ from factory.planning.models import Binding
 from factory.planning.service import propose, review
 from factory.planning.validate import PlanError
 from factory.repositories.workspace import TaskKey
+from factory.sandbox.inputs import verified_input
+from factory.sandbox.models import Policy
 from factory.tasks import Tasks
 from scripts.plan import synthetic
 from scripts.repository_demo import fixture
@@ -218,6 +220,10 @@ def test_snapshot_current_revision(tmp_path: Path, monkeypatch: pytest.MonkeyPat
             async with manager.checkout(sessions, key, paths) as snap:
                 assert snap.manifest.task == key and snap.manifest.execution_not_authorized
                 assert snap.read(paths[0]) == b"historical\n"
+                limit = Policy(memory_mib=96, output_bytes=1024)
+                assert await verified_input(sessions, snap, key, limit)
+                with pytest.raises(ValueError):
+                    await verified_input(sessions, snap, replace(key, number=2), limit)
             async with sessions() as db:
                 assert [r.id for r in await Tasks(db).history(job.id, 10, 0)] == history
             for bad in (
@@ -249,5 +255,8 @@ def test_snapshot_current_revision(tmp_path: Path, monkeypatch: pytest.MonkeyPat
                     async with manager.checkout(sessions, key, paths):
                         pytest.fail()
                 assert not list(manager.root.iterdir())
+            with manager._materialize(key, spec, paths) as old:
+                with pytest.raises(ValueError, match="Stale"):
+                    await verified_input(sessions, old, key, limit)
 
     asyncio.run(run())

@@ -25,6 +25,7 @@ include = ["factory", "factory.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["sandbox_live: explicitly enabled local Docker containment suite"]
 
 [tool.ruff]
 target-version = "py312"

@@ -1,6 +1,6 @@
 # 30-day plan
 
-Days 1 through 10 are implemented locally. One synthetic live plan passed. Later days are proposed milestones.
+Days 1 through 10 are implemented locally. One synthetic live plan passed. Day 11 is implemented locally with live acceptance blocked on private user namespaces. Days 12 onward are proposed.
 
 | Day | Deliverable |
 | --- | --- |
