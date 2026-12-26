@@ -116,3 +116,14 @@ never excerpt text. Review returns the typed proposal and effective status.
 The CLI prints structural metadata only. Revision 0004 adds implementation_plans
 with a composite task reference and database guards on immutable content.
 See [ADR 0005](adr/0005-planning.md) for the transaction and review boundaries.
+
+## Day 10 repository access
+
+The trusted host supplies an immutable repository policy independent of plans.
+Manager.checkout reads a current task, isolates Git metadata, verifies exact
+committed objects and copies the intersection of requested and authorized
+files only when all requests qualify. It rechecks freshness under a job lock.
+Git and filesystem work is synchronous inside this local context manager.
+No web route, queue, checkout registry or runtime authority was added.
+The workspace is disposable. [ADR 0006](adr/0006-repository-boundaries.md)
+defines the trust boundary and [Day 10](specs/day-10.md) describes the manifest.

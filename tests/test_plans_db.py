@@ -3,7 +3,11 @@
 import asyncio
 import json
 import os
-from uuid import uuid4
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import replace
+from pathlib import Path
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -18,12 +22,15 @@ from factory.contracts import Decision, Submission
 from factory.database import engine_for
 from factory.jobs import Jobs
 from factory.llm.client import OllamaClient
+from factory.models.jobs import Job
 from factory.models.plans import Proposal
 from factory.planning.models import Binding
 from factory.planning.service import propose, review
 from factory.planning.validate import PlanError
+from factory.repositories.workspace import TaskKey
 from factory.tasks import Tasks
 from scripts.plan import synthetic
+from scripts.repository_demo import fixture
 
 pytestmark = pytest.mark.skipif(os.getenv("FACTORY_INTEGRATION") != "1", reason="Run make db-test")
 
@@ -155,31 +162,92 @@ async def exercise(engine: AsyncEngine, case: str) -> None:
                 assert [r.id for r in await Tasks(db).history(job.id, 2, 0)] == audit
 
 
+@asynccontextmanager
+async def isolated_engine() -> AsyncIterator[AsyncEngine]:
+    password = Settings().test_password
+    assert password
+    cfg = Settings(
+        postgres_host="127.0.0.1",
+        postgres_port=55437,
+        postgres_user="factory",
+        postgres_db="factory_test",
+        postgres_password=password,
+    )
+    admin = engine_for(cfg)
+    name = "plan_" + uuid4().hex
+    try:
+        async with admin.connect() as conn:
+            await conn.execution_options(isolation_level="AUTOCOMMIT")
+            assert await conn.scalar(text("SELECT current_database()")) == "factory_test"
+            await conn.execute(text(f"CREATE DATABASE {name}"))
+    finally:
+        await admin.dispose()
+    engine = engine_for(cfg.model_copy(update={"postgres_db": name}))
+    try:
+        yield engine
+    finally:
+        await engine.dispose()
+
+
 @pytest.mark.parametrize("case", ["saved", "stale", "race", "invalid"])
 def test_planner(case: str) -> None:
     async def run() -> None:
-        password = Settings().test_password
-        assert password
-        cfg = Settings(
-            postgres_host="127.0.0.1",
-            postgres_port=55437,
-            postgres_user="factory",
-            postgres_db="factory_test",
-            postgres_password=password,
-        )
-        admin = engine_for(cfg)
-        name = "plan_" + uuid4().hex
-        try:
-            async with admin.connect() as conn:
-                await conn.execution_options(isolation_level="AUTOCOMMIT")
-                assert await conn.scalar(text("SELECT current_database()")) == "factory_test"
-                await conn.execute(text(f"CREATE DATABASE {name}"))
-        finally:
-            await admin.dispose()
-        engine = engine_for(cfg.model_copy(update={"postgres_db": name}))
-        try:
+        async with isolated_engine() as engine:
             await exercise(engine, case)
-        finally:
-            await engine.dispose()
+
+    asyncio.run(run())
+
+
+def test_snapshot_current_revision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    manager, _, template, grant = fixture(tmp_path.resolve())
+
+    async def run() -> None:
+        async with isolated_engine() as engine:
+            async with engine.begin() as conn:
+                await conn.run_sync(migrate, "head")
+            sessions = async_sessionmaker(engine, expire_on_commit=False)
+            async with sessions.begin() as db:
+                job = await Jobs(db).create("Synthetic snapshot", "Read only", grant.repository)
+                spec = template.model_copy(update={"job_id": job.id})
+                row, state = await Tasks(db).submit(
+                    job.id, Submission(expected_revision=0, specification=spec)
+                )
+                key = TaskKey(job.id, row.id, row.number, row.digest)
+                history = [r.id for r in await Tasks(db).history(job.id, 10, 0)]
+            paths = grant.paths[:2]
+            async with manager.checkout(sessions, key, paths) as snap:
+                assert snap.manifest.task == key and snap.manifest.execution_not_authorized
+                assert snap.read(paths[0]) == b"historical\n"
+            async with sessions() as db:
+                assert [r.id for r in await Tasks(db).history(job.id, 10, 0)] == history
+            for bad in (
+                replace(key, digest="0" * 64),
+                replace(key, revision_id=uuid4()),
+                replace(key, number=2),
+            ):
+                with pytest.raises(ValueError):
+                    async with manager.checkout(sessions, bad, paths):
+                        pytest.fail()
+            original = Jobs.get
+
+            async def race(self: Jobs, job_id: UUID, *, lock: bool = False) -> Job:
+                if lock and list(manager.root.iterdir()):
+                    monkeypatch.setattr(Jobs, "get", original)
+                    async with sessions.begin() as other:
+                        await Tasks(other).submit(
+                            job.id,
+                            Submission(
+                                expected_revision=1,
+                                specification=spec.model_copy(update={"objective": "New task"}),
+                            ),
+                        )
+                return await original(self, job_id, lock=lock)
+
+            monkeypatch.setattr(Jobs, "get", race)
+            for _attempt in range(2):
+                with pytest.raises(ValueError, match="Stale"):
+                    async with manager.checkout(sessions, key, paths):
+                        pytest.fail()
+                assert not list(manager.root.iterdir())
 
     asyncio.run(run())

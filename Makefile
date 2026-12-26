@@ -80,3 +80,7 @@ db-test:
 .PHONY: retrieval-demo
 retrieval-demo:
 	$(BIN)/python -m scripts.retrieval_demo
+
+.PHONY: repository-demo
+repository-demo:
+	$(BIN)/python -m scripts.repository_demo

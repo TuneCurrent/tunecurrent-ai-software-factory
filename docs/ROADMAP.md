@@ -1,6 +1,6 @@
 # 30-day plan
 
-Days 1 through 9 are implemented locally. Day 9 live inference returned a rejected proposal. Later days are proposed milestones.
+Days 1 through 10 are implemented locally. One synthetic live plan passed. Later days are proposed milestones.
 
 | Day | Deliverable |
 | --- | --- |

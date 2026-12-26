@@ -56,7 +56,7 @@ CLI overhead. Duplicate validation blocked persistence. Added rejection
 metrics and a uniqueness instruction. Updated make check passed 245 offline
 tests. No second live call was made.
 
-## Day 9.1 — Live acceptance open
+## Day 9.1 — Earlier rejected attempts
 
 Two warm calls failed independent validation (duplicate assumptions, then
 operation/intent scope). No live proposal was saved. Added opt-in synthetic
@@ -64,3 +64,12 @@ persistence, a single opt-in correction and tighter synthetic schema constraints
 make check passed 247 offline tests, make db-test passed 16 and make db-check
 found no drift. Frontend checks passed 23 tests and the production build.
 See [measurements](specs/day-09.md#day-91--live-acceptance-still-open).
+
+## Day 9 closure and Day 10
+
+Confirmed the operator's later live synthetic proposal survived an independent
+factory db restart. [Day 9 evidence](specs/day-09.md) covers one step only.
+Day 10 added deny-by-default policy, raw Git verification and private exact-file
+snapshots. The demo passed. Ruff and strict mypy passed, 281 offline tests,
+17 PostgreSQL cases and 23 frontend tests passed. Production frontend build
+succeeded. Alembic remains 0004 with no drift. No real repository is enabled.

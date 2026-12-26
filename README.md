@@ -213,3 +213,26 @@ validation and a locked freshness check. The second permits one additional
 sequential generation on validation failure with sanitized feedback. Reserve
 memory and authorization for both calls before enabling correction. Normal
 generation remains single-shot. See the Day 9.1 results before repeating.
+
+## Day 10 scoped snapshots
+
+Run `make repository-demo` with Python 3.12 and /usr/bin/git. The demo creates
+and removes an isolated synthetic repository. It needs no database or model.
+
+Policy configuration lives in trusted Python wiring. No repository is enabled
+by default. With operator-verified inputs and a private workspace root separate
+from the trusted source root, the library usage is
+
+```python
+from factory.repositories.policy import Grant, Policy
+from factory.repositories.workspace import Manager
+
+grant = Grant(owner_name, local_source, approved_sha, ("src/demo.py",))
+manager = Manager(Policy((trusted_root,), (grant,)), workspace_root)
+async with manager.checkout(sessions, task_key, ("src/demo.py",)) as snapshot:
+    data = snapshot.read("src/demo.py")
+```
+
+Use only canonical absolute Path objects and a task key from the current
+revision. No checkout runs code. See [limits](docs/specs/day-10.md) and
+[host assumptions](docs/adr/0006-repository-boundaries.md).

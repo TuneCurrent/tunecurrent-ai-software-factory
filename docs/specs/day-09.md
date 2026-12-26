@@ -41,9 +41,9 @@ No proposal was persisted or retried. Ollama showed 24 GB, 100% GPU, MLX,
 8192 context. Reported free memory went from 86% to 30% and swap used from
 10,238.44 to 14,534.56 MiB. The original CLI omitted token and duration
 metrics on rejection. A subsequent offline-tested change preserves those
-metrics and asks for unique entries. Live success remains unverified.
+metrics and asks for unique entries. Live success was still unverified at this point.
 
-## Day 9.1 — Live acceptance still open
+## Day 9.1 — Earlier rejected attempts
 
 Ran `.venv/bin/python -m scripts.plan smoke --live --persist --correct-once`
 with warm qwen4:latest on MLX, 100% GPU, 24 GB loaded, 8192 context. The
@@ -65,4 +65,26 @@ After both calls, split operation and intent diagnostics and narrow the
 synthetic decoding schema to one assumption, risk and step with the task's
 operation, compatible intents, path, verification and criterion. The earlier
 combined check cannot distinguish which field failed. No third call was made.
-The revised schema is offline-tested only. Recheck live before closing acceptance.
+The following separate run closed the single-step acceptance check.
+
+## Final live acceptance — verified on Day 10
+
+The operator supplied these measurements for a later qwen4:latest smoke.
+Wall 17.124835 s, load 9.536219 s, prompt evaluation 5.161007 s, output
+evaluation 2.390482 s. 419 input and 71 output tokens, 29.701128 tokens/s.
+
+| Field | Stored value |
+| --- | --- |
+| Plan | 0a4d8b3d-5f8e-4bcc-9d54-f38766128c29 |
+| Job | 483a63a0-2390-40b7-9554-76cafa757cf0 |
+| Revision 1 | 82fbd903-a72a-489e-836b-4752e149816d |
+| Task digest | ddacebcb45d5c435d789cb3645a9379fcc95faa34765e1fa5e50b1302faadcda |
+| Origin / status | ollama / proposed |
+| validated / persisted | true / true |
+| requires_human_review / execution_not_authorized | true / true |
+
+The operator observed two matching reviews. Independently repeated CLI review
+and a SQL join on job and revision before and after a factory Compose db
+restart. Reviews and stored content fingerprints matched. The digest and base
+SHA agreed with the task both times. This demonstrates one synthetic read_code
+step with manual review. Multi-step reliability remains unknown.
