@@ -1,4 +1,4 @@
-# Day 17 acceptance in progress
+# Day 17 intermediate acceptance
 
 The clean baseline matched origin/main at 4e43df2. Inspected Day 15 and 16
 reviews and independently matched both Day 14 bounded reviews against the
@@ -38,7 +38,7 @@ The focused 15 PostgreSQL tests passed again with payload inspection.
 Chrome showed six events and the waiting state at 320, 390, 1024 and 1440 px.
 No document overflow or axe violations on those views. Exercised keyboard
 theme switching and mobile drawer. Local captures .factory/day17/gate-WIDTH.png.
-Final link, live crash recovery, database restart and publication are pending.
+See [combined results](day-19-results.md) for the final live recovery and restart.
 
 ## Combined milestone intermediate acceptance
 

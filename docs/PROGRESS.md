@@ -130,19 +130,20 @@ See [measured results](security/day-15-results.md).
 interrupts, verified existing evidence and persisted one Qwen4 advisory
 review. No additional execution occurred. See [results](security/day-16-results.md).
 
-## Day 17 — Acceptance in progress
+## Day 17 — Durable checkpoints
 
 Installed the asynchronous PostgreSQL saver, rehearsed and applied 0008,
 and added fenced local recovery and a read-only timeline. See
-[verified results and pending gates](security/day-17-results.md).
+[verified results](security/day-17-results.md).
 
 ## Day 18 — Distributed delivery
 
 Verified the [Redis and Celery path](security/day-18-results.md) using
-mock inference. Combined live acceptance follows the reliability checks.
+mock inference. The live run used the same delivery path.
 
-## Day 19 — Distributed plan review pending
+## Day 19 — Recovery verified
 
-861 regressions passed. The first real dispatch survived worker replacement.
-The [current gate](security/day-19-results.md) requires a human decision.
-The combined live review has not yet run.
+861 regressions passed. The [live workflow](security/day-19-results.md)
+recovered one committed Qwen4 review after an actual worker exit. Duplicate
+delivery and service restarts preserved the completed checkpoint and exactly
+one recorded inference. Human review remains mandatory.

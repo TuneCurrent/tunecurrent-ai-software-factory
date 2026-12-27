@@ -10,15 +10,19 @@ at 0010. Use DOCKER_CONTEXT=desktop-linux for database and Redis. Preserve
 the named volume, Colima pin and both kind clusters. No additional permits
 or sandbox executions. No new model downloads.
 
-Follow security/day-19-results.md for the distributed UUID and current gate.
-Inspect again before processing a decision. Never infer a decision from
-implementation permission. Use separate plan and patch decisions and the
-two original Day 14 controls. Verify memory before publishing the sole
-authorized local review. Confirm the target worker exited with 87, inspect
-the operation and artifact, wait for lease expiry, then explicitly reconcile
-the same event. Never repeat generation. Verify duplicate delivery and
-controlled service restarts. Finish final Chrome checks, preservation,
-documentation, staged scan and CI against the exact published SHA.
+Combined live acceptance finished. Read security/day-19-results.md.
+Workflow 81ab14dd-1d38-4f96-b864-b9aaf133e31d is completed_review_only.
+Preserve all four reviews. Use the following read-only commands.
+
+```sh
+.venv/bin/python -m scripts.workflow inspect 81ab14dd-1d38-4f96-b864-b9aaf133e31d
+.venv/bin/python -m scripts.review inspect 0b85ba7c-7160-564a-a731-2f367cb328da
+```
+
+Do not redeliver, resume or repeat generation. Acceptance workers stopped.
+Human review is mandatory. The dashboard is read-only. Run make check,
+the three isolated database and worker test targets, make frontend-check
+and make frontend-build before future changes. Stop both disposable services.
 
 ## Future Day 20 — Cloudflare R2 only
 
