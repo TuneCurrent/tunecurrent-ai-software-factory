@@ -4,6 +4,7 @@ import asyncio
 from datetime import UTC, datetime
 from typing import Any, Protocol, TypedDict
 
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
@@ -73,7 +74,7 @@ def channel(s: State) -> Channel:
     return {"payload": s.model_dump_json()}
 
 
-def compile_graph(stages: Stages, saver: InMemorySaver) -> Any:
+def compile_graph(stages: Stages, saver: BaseCheckpointSaver[Any]) -> Any:
     graph = StateGraph(Channel)
 
     def node(name: Stage) -> Any:

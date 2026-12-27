@@ -74,12 +74,13 @@ db-migrate:
 	$(BIN)/alembic upgrade head
 db-check:
 	$(BIN)/alembic check
+	$(BIN)/python -m scripts.checkpoint_schema
 db-test-up: db-init
 	$(COMPOSE) up -d --build --wait db-test
 db-test-stop:
 	$(COMPOSE) stop db-test
 db-test:
-	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_postgres.py tests/test_vector_db.py tests/test_tasks_db.py tests/test_plans_db.py tests/test_patch_db.py tests/test_execution_db.py tests/test_review_db.py tests/test_workflow_db.py
+	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_postgres.py tests/test_vector_db.py tests/test_tasks_db.py tests/test_plans_db.py tests/test_patch_db.py tests/test_execution_db.py tests/test_review_db.py tests/test_workflow_db.py tests/test_durable_db.py
 
 .PHONY: retrieval-demo
 retrieval-demo:
@@ -117,4 +118,11 @@ review-live:
 workflow-demo:
 	$(BIN)/python -m scripts.workflow demo
 workflow-live:
-	$(BIN)/python -m scripts.workflow live
+	$(BIN)/python -m scripts.workflow start
+
+.PHONY: workflow-checkpoint-demo workflow-recovery-test workflow-recovery-live
+workflow-checkpoint-demo: workflow-recovery-test
+workflow-recovery-test:
+	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_durable_db.py
+workflow-recovery-live:
+	$(BIN)/python -m scripts.workflow start

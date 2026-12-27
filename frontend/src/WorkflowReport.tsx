@@ -59,7 +59,7 @@ export function WorkflowReport() {
   const { item, error } = useRead<Report | null>("/api/workflows/report");
   return (
     <div className="rv wf">
-      <p>In-memory workflow state — durable recovery arrives in Day 17.</p>
+      <p>Day 16 · Historical snapshot · Non-resumable</p>
       {error ? (
         <Card>
           <div role="alert">{error} · Workflow report unavailable</div>

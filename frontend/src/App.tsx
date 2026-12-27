@@ -1,3 +1,4 @@
+import { DurableWorkflows } from "./DurableWorkflows";
 import { WorkflowReport } from "./WorkflowReport";
 import { Reviews } from "./Reviews";
 import { FileSearch } from "lucide-react";
@@ -165,7 +166,15 @@ export default function App() {
               element={
                 <>
                   <h1>Workflows</h1>
-                  <WorkflowReport />
+                  <>
+                    <DurableWorkflows />
+                    <details className="wf-history">
+                      <summary>
+                        Day 16 · Historical report (non-resumable)
+                      </summary>
+                      <WorkflowReport />
+                    </details>
+                  </>
                   <details className="mt-8">
                     <summary className="cursor-pointer">Demo data</summary>
                     <Timeline />

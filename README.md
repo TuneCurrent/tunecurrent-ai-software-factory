@@ -305,8 +305,8 @@ and [live results](docs/security/day-15-results.md). No inference on startup.
 
 ## LangGraph workflows
 
-Use make workflow-demo for the interactive synthetic demonstration. The
-authorized evidence-reuse path uses make workflow-live and three explicit
-operator gates. A CLI restart loses graph checkpoints. Existing PostgreSQL
-stage artifacts survive. The Workflows page shows a read-only snapshot.
-See [Day 16 operation and launch commands](docs/specs/day-16.md).
+Use make workflow-demo for a disconnected simulation. The Day 17 CLI
+stores pricing checkpoints in PostgreSQL and resumes only an exact operator
+decision. Use .venv/bin/python -m scripts.workflow list for read-only discovery.
+See [setup and CLI](docs/specs/day-17.md) and [acceptance status](docs/security/day-17-results.md).
+The Day 16 export remains historical and cannot be resumed.

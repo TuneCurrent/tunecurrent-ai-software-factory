@@ -196,3 +196,12 @@ LangGraph coordinates existing stage services in a trusted operator process.
 In-memory interrupts separate model calls from development decisions. Test
 evidence is read-only. The API rechecks a sanitized export and owns no
 workflow registry. See [ADR 0012](adr/0012-langgraph-workflow-orchestration.md).
+
+## Day 17 durable pricing workflows
+
+[ADR 0013](adr/0013-durable-checkpoints-and-recovery.md) supersedes Day 16
+process-local ownership for the live pricing path. PostgreSQL public tables
+hold instances, ownership, commands, operations and events. The isolated
+factory_graph_v1 schema holds the native graph checkpoints. The loopback
+API reads summaries and never resumes workflows. The old local export is
+historical. See [operator procedure](specs/day-17.md).

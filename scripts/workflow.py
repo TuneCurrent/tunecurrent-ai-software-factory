@@ -1,11 +1,9 @@
-"""Interactive local workflow owner. Never accept decisions from a model or HTTP."""
-
 import argparse
 import asyncio
 import json
 import os
 from pathlib import Path
-from tempfile import NamedTemporaryFile, TemporaryDirectory
+from tempfile import TemporaryDirectory
 from uuid import UUID, uuid4
 
 from sqlalchemy.ext.asyncio import async_sessionmaker
@@ -13,12 +11,16 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from factory.config.settings import Settings
 from factory.database import engine_for
 from factory.llm.client import OllamaClient
-from factory.models.reviews import CodeReview
 from factory.patching.synthetic import fixture
-from factory.reviewing.service import inspect
+from factory.workflows.checkpoint import Saver, pool
 from factory.workflows.graph import Registry
 from factory.workflows.nodes import Factory
+from factory.workflows.operator import CommandRecord, authenticate
+from factory.workflows.read import detail, listing
+from factory.workflows.recovery import Durable
+from factory.workflows.runner import run as advance
 from factory.workflows.state import Decision, Input, Ref, Result, Stage, State
+from factory.workflows.store import owned
 
 
 def pricing() -> Input:
@@ -66,23 +68,11 @@ class Demo:
         )
 
 
-def export(s: State) -> None:
-    root = Path(".factory")
-    if root.is_symlink():
-        raise ValueError
-    root.mkdir(mode=0o700, exist_ok=True)
-    with NamedTemporaryFile(dir=root, delete=False) as f:
-        f.write(s.model_dump_json().encode())
-    os.replace(f.name, root / "workflow-report.json")
-
-
-async def interactive(reg: Registry, t: Input, live: bool) -> State:
+async def interactive(reg: Registry, t: Input) -> State:
     key = str(t.workflow_id)
     s = await reg.start(t)
     while True:
         print(s.model_dump_json(), flush=True)
-        if live:
-            export(s)
         _, g, iid = reg.entries[key]
         if not g or not iid:
             return s
@@ -121,54 +111,110 @@ async def run(args: argparse.Namespace) -> None:
     if args.mode == "demo":
         print("SIMULATION ONLY. EOF ends this process and discards paused state.")
         t = Input.model_validate({**t.model_dump(), "mode": "fresh", "selected_patch": None})
-        await interactive(Registry(Demo()), t, False)
+        await interactive(Registry(Demo()), t)
         return
-    if args.reuse_review:
-        t = Input.model_validate(
-            {
-                **t.model_dump(),
-                "selected_review": Ref(id=UUID(args.reuse_review[0]), digest=args.reuse_review[1]),
-            }
-        )
+    if args.mode == "init":
+        authenticate(True)
+        return
     cfg = Settings()
     engine = engine_for(cfg)
     sessions = async_sessionmaker(engine)
     try:
+        new = args.mode == "start"
+        cmd = None
+        if not new:
+            async with sessions.begin() as db:
+                if args.mode == "list":
+                    print(json.dumps([str(x) for x in await listing(db)]))
+                    return
+                item = await detail(db, UUID(args.workflow))
+            t = item.task
+            if args.mode in ("inspect", "ownership"):
+                print(item.model_dump_json())
+                return
+            if t != pricing().model_copy(update={"workflow_id": t.workflow_id}):
+                raise ValueError
+            if args.mode in ("resume", "cancel"):
+                v = item.summary
+                if (
+                    not v
+                    or not v.gate
+                    or not v.interrupt
+                    or v.checkpoint != args.checkpoint
+                    or v.interrupt != args.interrupt
+                    or v.gate.binding != args.digest
+                    or args.gate != v.gate.stage
+                ):
+                    raise ValueError
+                evidence = args.supply
+                d = Decision(
+                    gate=v.gate,
+                    interrupt_id=v.interrupt,
+                    action="stop"
+                    if args.mode == "cancel"
+                    else "supply"
+                    if evidence
+                    else "continue",
+                    original=evidence[0] if evidence else None,
+                    patched=evidence[1] if evidence else None,
+                )
+                cmd = CommandRecord(id=args.command, checkpoint=v.checkpoint, decision=d)
+        if args.crash_after_review and not (args.mode == "resume" and args.supply):
+            raise ValueError
+        if str(cfg.ollama_url).rstrip("/") != "http://127.0.0.1:11434":
+            raise ValueError
+        key = authenticate()
         with TemporaryDirectory() as tmp:
-            async with OllamaClient(cfg) as client:
+            async with (
+                OllamaClient(cfg) as client,
+                pool(engine.url) as pg,
+                owned(sessions, t, new) as lease,
+            ):
+                print(
+                    json.dumps(dict(pid=os.getpid(), workflow=str(t.workflow_id), epoch=lease.e)),
+                    flush=True,
+                )
                 factory = Factory(
                     sessions, fixture(Path(tmp).resolve()), client, cfg.ollama_max_output_tokens
                 )
-                s = await interactive(Registry(factory), t, True)
-                if not s.review or s.status != "completed_review_only":
-                    raise SystemExit(1)
-                async with sessions.begin() as db:
-                    row = await db.get(CodeReview, s.review.id)
-                    if row is None:
-                        raise ValueError
-                    r, state = await inspect(db, row)
-                    if state != "current" or r.digest() != s.review.digest:
-                        raise ValueError
-                    print(
-                        json.dumps(
-                            dict(
-                                model=r.model,
-                                digest=r.model_digest,
-                                metrics=r.metrics.model_dump(),
-                                validated=True,
-                                persisted=True,
-                            )
-                        )
-                    )
+                a = Durable(
+                    factory,
+                    lease,
+                    generate=bool(cmd and cmd.decision.action == "supply"),
+                    crash=args.crash_after_review,
+                )
+                await advance(a, Saver(pg, lease), t, key, new=new, cmd=cmd)
+        async with sessions.begin() as db:
+            print((await detail(db, t.workflow_id)).model_dump_json())
     finally:
         await engine.dispose()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["demo", "live"])
-    parser.add_argument("--reuse-review", nargs=2, metavar=("UUID", "DIGEST"))
+    parser.add_argument(
+        "mode",
+        choices=[
+            "demo",
+            "init",
+            "start",
+            "list",
+            "ownership",
+            "inspect",
+            "resume",
+            "cancel",
+            "recover",
+        ],
+    )
+    parser.add_argument("workflow", nargs="?")
+    parser.add_argument("--command", type=UUID)
+    parser.add_argument("--checkpoint", type=UUID)
+    parser.add_argument("--gate")
+    parser.add_argument("--digest")
+    parser.add_argument("--interrupt")
+    parser.add_argument("--supply", type=UUID, nargs=2)
+    parser.add_argument("--crash-after-review", action="store_true")
     try:
         asyncio.run(run(parser.parse_args()))
     except Exception:
-        raise SystemExit("Workflow unavailable") from None
+        raise SystemExit("Workflow unavailable. Inspect before recovery.") from None

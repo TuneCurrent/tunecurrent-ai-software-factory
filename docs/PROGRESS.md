@@ -129,3 +129,9 @@ See [measured results](security/day-15-results.md).
 786 regressions passed. The live pricing graph resumed through three
 interrupts, verified existing evidence and persisted one Qwen4 advisory
 review. No additional execution occurred. See [results](security/day-16-results.md).
+
+## Day 17 — Acceptance in progress
+
+Installed the asynchronous PostgreSQL saver, rehearsed and applied 0008,
+and added fenced local recovery and a read-only timeline. See
+[verified results and pending gates](security/day-17-results.md).

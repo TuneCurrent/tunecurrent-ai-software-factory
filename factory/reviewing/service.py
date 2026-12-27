@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from time import monotonic
 from typing import Literal
@@ -119,7 +120,15 @@ async def save(db: AsyncSession, r: Record, job: UUID) -> None:
             raise Integrity
 
 
-async def generate(s: Sessions, client: OllamaClient, uid: UUID, rid: UUID, limit: int) -> Record:
+async def generate(
+    s: Sessions,
+    client: OllamaClient,
+    uid: UUID,
+    rid: UUID,
+    limit: int,
+    *,
+    commit: Callable[[AsyncSession, Record], Awaitable[None]] | None = None,
+) -> Record:
     async with s.begin() as db:
         if await db.get(CodeReview, rid):
             raise Integrity
@@ -160,5 +169,8 @@ async def generate(s: Sessions, client: OllamaClient, uid: UUID, rid: UUID, limi
         ),
     )
     async with s.begin() as db:
+        if commit:
+            await Jobs(db).get(p.job_id, lock=True)
+            await commit(db, r)
         await save(db, r, p.job_id)
     return r

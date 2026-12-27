@@ -1,12 +1,11 @@
-"""Local report only. This process neither owns nor restores the CLI's graph."""
-
 import os
 import stat
 from pathlib import Path
+from uuid import UUID
 
 from fastapi import APIRouter
 
-from factory.api.jobs import DB
+from factory.api.jobs import DB, Limit, Offset
 from factory.api.reviews import Private
 from factory.models.reviews import CodeReview
 from factory.patching.models import PatchError
@@ -15,6 +14,7 @@ from factory.planning.models import Strict
 from factory.repositories.workspace import TaskKey
 from factory.reviewing.evidence import Control, Integrity, aggregate
 from factory.reviewing.service import inspect
+from factory.workflows.read import Detail, detail, listing
 from factory.workflows.state import STAGES, State
 
 router = APIRouter(prefix="/api", route_class=Private)
@@ -112,3 +112,13 @@ async def report(db: DB) -> Report | None:
             raise Integrity
         stale = stale or status != "current"
     return Report(state=s, stale=stale, controls=controls)
+
+
+@router.get("/workflows")
+async def workflows(db: DB, limit: Limit = 10, offset: Offset = 0) -> list[UUID]:
+    return await listing(db, limit, offset)
+
+
+@router.get("/workflows/{workflow}")
+async def workflow(db: DB, workflow: UUID) -> Detail:
+    return await detail(db, workflow)
