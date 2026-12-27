@@ -3,12 +3,16 @@
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from uuid import uuid4
 
 from sqlalchemy import text
 
 from factory.config.settings import Settings
 from factory.database import engine_for
+from factory.workflows.store import Lease, Lost
+
+current_lease: ContextVar[Lease | None] = ContextVar("current_lease", default=None)
 
 
 @asynccontextmanager
@@ -25,6 +29,14 @@ async def reserve(cfg: Settings | None, seconds: float) -> AsyncIterator[None]:
             while True:
                 async with engine.begin() as conn:
                     await conn.execute(text("SELECT pg_advisory_xact_lock(180001)"))
+                    lease = current_lease.get()
+                    if lease and not await conn.scalar(
+                        text("""SELECT 1 FROM workflow_ownership
+                      WHERE workflow=:w AND epoch=:e AND owner=:o AND expires>clock_timestamp()
+                      FOR UPDATE"""),
+                        lease.params,
+                    ):
+                        raise Lost
                     status = await conn.scalar(
                         text("SELECT phase FROM factory_inference WHERE phase!='done' LIMIT 1")
                     )

@@ -14,6 +14,7 @@ from factory.planning.models import Strict
 from factory.repositories.workspace import TaskKey
 from factory.reviewing.evidence import Control, Integrity, aggregate
 from factory.reviewing.service import inspect
+from factory.workers.monitor import Monitor, monitor
 from factory.workflows.read import Detail, detail, listing
 from factory.workflows.state import STAGES, State
 
@@ -122,3 +123,8 @@ async def workflows(db: DB, limit: Limit = 10, offset: Offset = 0) -> list[UUID]
 @router.get("/workflows/{workflow}")
 async def workflow(db: DB, workflow: UUID) -> Detail:
     return await detail(db, workflow)
+
+
+@router.get("/workflows/{workflow}/operations")
+async def operations(db: DB, workflow: UUID) -> Monitor:
+    return await monitor(db, workflow)

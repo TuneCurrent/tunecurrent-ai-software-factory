@@ -12,6 +12,7 @@ from factory.config.settings import Settings
 from factory.database import engine_for
 from factory.workers.broker import app_for, credential
 from factory.workers.dispatch import publish, submit
+from factory.workers.reliability import cancel, redeliver
 from factory.workers.service import serve
 from factory.workflows.operator import CommandRecord, authenticate
 from factory.workflows.read import detail
@@ -43,7 +44,15 @@ async def control(args: argparse.Namespace, cfg: Settings, key: bytes, app: Any)
     engine = engine_for(cfg)
     sessions = async_sessionmaker(engine)
     try:
-        if args.mode == "publish":
+        if args.mode == "cancel":
+            if not args.workflow or not args.command:
+                raise ValueError
+            async with sessions.begin() as db:
+                print(await cancel(db, args.workflow, args.command))
+        elif args.mode == "redeliver":
+            async with sessions.begin() as db:
+                await redeliver(db, args.event)
+        elif args.mode == "publish":
             for _ in range(16):
                 if not await publish(sessions, app, key):
                     break
@@ -64,10 +73,14 @@ async def control(args: argparse.Namespace, cfg: Settings, key: bytes, app: Any)
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["worker", "publish", "start", "resume"])
+    parser.add_argument(
+        "mode", choices=["worker", "publish", "start", "resume", "cancel", "redeliver"]
+    )
     parser.add_argument("--test-db")
     parser.add_argument("--workflow", type=UUID)
     parser.add_argument("--decision")
+    parser.add_argument("--event", type=UUID)
+    parser.add_argument("--command", type=UUID)
     parser.add_argument("--crash-after-review", type=UUID)
     args = parser.parse_args()
     cfg, key = settings(args.test_db)

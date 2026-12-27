@@ -148,3 +148,7 @@ distributed-live:
 	$(BIN)/python -m scripts.distributed start
 distributed-test:
 	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_distributed.py
+
+.PHONY: reliability-test
+reliability-test:
+	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_reliability.py -k "test_reliability and not test_backoff and not test_untrusted"

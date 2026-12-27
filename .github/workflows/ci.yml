@@ -13,7 +13,12 @@ jobs:
       - run: make setup
       - run: make check
       - run: make db-test-up
+      - run: make queue-test-up
       - run: make db-test
+      - run: make distributed-test
+      - run: make reliability-test
+      - if: always()
+        run: make queue-test-stop
       - if: always()
         run: make db-test-stop
   frontend:

@@ -1,3 +1,4 @@
+import { Operations } from "./Operations";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Database, ShieldCheck } from "lucide-react";
@@ -163,6 +164,7 @@ function Workflow({ id }: { id: string }) {
           )}
         </Card>
       )}
+      <Operations id={id} />
       <Card>
         <h3>Durable timeline</h3>
         <ol>

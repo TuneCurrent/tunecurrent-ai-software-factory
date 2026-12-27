@@ -1,44 +1,35 @@
-# Day 17 acceptance in progress
+# Combined Days 17–19
 
-Read AGENTS.md, README, ADR 0013, specs/day-17.md and security/day-17-results.md.
-Inspect status, diffs and origin. Base 4e43df2. Preserve all 52 original rows,
-revision 0008, .factory/day17/pre.dump, previous backups, .factory/db.env,
-.factory/workflow.key and the non-resumable Day 16 report. Do not reinitialize.
-Use desktop-linux for database targets. Never change Colima or either kind cluster.
-Do not rerun a live workflow to recover it. Read the current UUID with
-.venv/bin/python -m scripts.workflow list and inspect the exact pending decision.
-Require separate human acknowledgments before plan and patch progression.
-Only the two existing Day 14 records may be supplied. No new permits or tests
-in the sandbox. Verify memory before the single authorized Qwen4 review.
-Use the opt-in post-commit fault, verify the stored artifact and incomplete
-checkpoint, then recover after lease expiry. Inspect again after an authorized
-restart of only the factory database. Finish Chrome checks, preservation,
-documentation, regression checks, staged security review, publication and CI.
-Do not claim completion until all have passed.
+Read AGENTS.md, README, ADRs 0013–0015, specs and security results for
+Days 17–19. Inspect status, history, origin and CI before changes. Preserve
+all baseline records, the historical report and paused Day 17 workflow
+60d9f82a-20e9-4f85-94fa-c9bc1a7d47b4. Never resume that workflow for this
+acceptance. Keep .factory/db.env, workflow.key, redis.conf and protected
+archives including .factory/combined/pre.dump and 0009.dump. Development is
+at 0010. Use DOCKER_CONTEXT=desktop-linux for database and Redis. Preserve
+the named volume, Colima pin and both kind clusters. No additional permits
+or sandbox executions. No new model downloads.
 
-## Day 18 design handoff only
+Follow security/day-19-results.md for the distributed UUID and current gate.
+Inspect again before processing a decision. Never infer a decision from
+implementation permission. Use separate plan and patch decisions and the
+two original Day 14 controls. Verify memory before publishing the sole
+authorized local review. Confirm the target worker exited with 87, inspect
+the operation and artifact, wait for lease expiry, then explicitly reconcile
+the same event. Never repeat generation. Verify duplicate delivery and
+controlled service restarts. Finish final Chrome checks, preservation,
+documentation, staged scan and CI against the exact published SHA.
 
-Use workflow_instances as registry. A queue message should carry only a
-workflow ID, expected checkpoint and unique signed command reference.
-Deduplicate using workflow_commands. Call store.owned before mutation.
-Lease.update renews every five seconds. Fence each write with Lease.guard
-or checkpoint.Saver. Durable.perform owns reservation and review reconciliation.
-runner.run verifies signed history and current evidence. Acknowledge queue
-delivery only after durable reconciliation. On worker loss wait for lease
-expiry and acquire a new epoch. Never redeliver ambiguous inference as fresh
-work. Limit queue depth and prefetch. The process-local Ollama gate cannot
-coordinate workers. Establish distributed inference admission and fencing
-before enabling concurrency. Preserve operator stops. No Redis or Celery yet.
+## Future Day 20 — Cloudflare R2 only
 
-## Preserved Day 17 workflow — leave paused
-
-Do not resume 60d9f82a-20e9-4f85-94fa-c9bc1a7d47b4 even if the operator
-acknowledges the absent plan. Compare inspect output with the exact plan
-gate binding in security/day-17-results.md. Do not generate a plan. A separate
-patch acknowledgment is required. No live inference has been attempted.
-
-## Combined milestone supersedes standalone acceptance
-
-Preserve the existing paused Day 17 workflow unchanged. Revision 0009 is
-installed. Read specs/day-18.md and ADR 0014. Continue with reliability,
-then start a new distributed workflow and require separate human decisions.
+Start from the committed workflow operation, immutable artifact ID and
+canonical digest. Add a separately authorized, least-privilege R2 client
+scoped to the allowed prefix. Define a redacted, versioned byte representation
+and content-addressed keys. Reserve upload identity and intent transactionally.
+Workers must acquire ownership, recheck cancellation and fence metadata
+writes. Use conditional creation and verify the stored object size and digest
+before finalizing the PostgreSQL reference. Reconcile uncertain upload results
+by reading object metadata and content before any bounded retry. Cancellation
+must preserve committed evidence. Inventory orphaned objects against committed
+references, define retention and obtain deletion approval separately. Never
+expose private source, raw prompts or credentials. No storage work has begun.

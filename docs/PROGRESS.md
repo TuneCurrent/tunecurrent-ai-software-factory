@@ -140,3 +140,9 @@ and added fenced local recovery and a read-only timeline. See
 
 Verified the [Redis and Celery path](security/day-18-results.md) using
 mock inference. Combined live acceptance follows the reliability checks.
+
+## Day 19 — Distributed plan review pending
+
+861 regressions passed. The first real dispatch survived worker replacement.
+The [current gate](security/day-19-results.md) requires a human decision.
+The combined live review has not yet run.

@@ -60,7 +60,7 @@ async def stop(proc: asyncio.subprocess.Process) -> None:
             await proc.wait()
 
 
-async def worker(name: str) -> asyncio.subprocess.Process:
+async def worker(name: str, crash: str | None = None) -> asyncio.subprocess.Process:
     p = await asyncio.create_subprocess_exec(
         sys.executable,
         "-m",
@@ -68,6 +68,7 @@ async def worker(name: str) -> asyncio.subprocess.Process:
         "worker",
         "--test-db",
         name,
+        *(["--crash-after-review", crash] if crash else []),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
     )

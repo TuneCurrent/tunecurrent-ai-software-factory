@@ -205,3 +205,12 @@ hold instances, ownership, commands, operations and events. The isolated
 factory_graph_v1 schema holds the native graph checkpoints. The loopback
 API reads summaries and never resumes workflows. The old local export is
 historical. See [operator procedure](specs/day-17.md).
+
+## Redis, Celery and reliability
+
+The [distributed topology](adr/0014-distributed-workers-and-outbox.md)
+and [crash matrix](adr/0015-idempotency-cancellation-and-retries.md)
+define the delivery contract. All factory processes share the local database.
+A signed PostgreSQL intent precedes every broker publication. A worker must
+independently acquire a lease and validate current evidence. Queue credentials
+remain in private configuration. Service observations are read-only.

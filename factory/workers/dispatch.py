@@ -1,6 +1,7 @@
 """A message identifies an intent. Only its signed database row can authorize work."""
 
 import hmac
+import random
 from typing import Any, Literal
 from uuid import UUID, uuid4, uuid5
 
@@ -12,6 +13,7 @@ from factory.patching.service import Sessions
 from factory.planning.models import Strict
 from factory.reviewing.evidence import Integrity
 from factory.workers.broker import QUEUE
+from factory.workers.reliability import Failure, backoff, failure
 from factory.workflows.operator import CommandRecord
 from factory.workflows.read import detail
 from factory.workflows.state import Input
@@ -116,6 +118,14 @@ async def submit(
 async def publish(s: Sessions, app: Any, key: bytes) -> bool:
     claim = uuid4()
     async with s.begin() as db:
+        expired = await db.scalars(
+            text("""UPDATE workflow_outbox SET phase='exhausted',
+          failure='exhausted' WHERE phase IN ('publishing','retry') AND eligible<=clock_timestamp()
+          AND (attempts>=3 OR created<clock_timestamp()-interval '120 seconds') RETURNING id""")
+        )
+        for event in expired:
+            await failure(db, event, Failure.EXHAUSTED)
+    async with s.begin() as db:
         row = (
             await db.execute(
                 text("""WITH pick AS (SELECT id FROM workflow_outbox
@@ -123,15 +133,34 @@ async def publish(s: Sessions, app: Any, key: bytes) -> bool:
    AND eligible<=clock_timestamp() ORDER BY created FOR UPDATE SKIP LOCKED LIMIT 1)
    UPDATE workflow_outbox SET phase='publishing',claim=:claim,attempts=attempts+1,
    eligible=clock_timestamp()+interval '20 seconds' WHERE id IN (SELECT id FROM pick)
-   RETURNING body,signature,id,attempts"""),
+   RETURNING body,signature,id,attempts,created,clock_timestamp() AS stamp"""),
                 dict(claim=claim),
             )
         ).first()
     if not row:
         return False
-    msg = Message.model_validate_json(row.body)
-    if msg.event != row.id or not hmac.compare_digest(msg.sign(key), row.signature):
-        raise Integrity
+    try:
+        msg = Message.model_validate_json(row.body)
+        if msg.event != row.id or not hmac.compare_digest(msg.sign(key), row.signature):
+            raise Integrity
+        async with s.begin() as db:
+            item = await detail(db, msg.workflow)
+            if (
+                item.stale
+                or item.status == "cancelled"
+                or item.phase in ("dispatched", "ambiguous")
+            ):
+                raise Integrity
+    except (ValueError, Integrity):
+        async with s.begin() as db:
+            if await db.scalar(
+                text("""UPDATE workflow_outbox SET phase='failed',failure='invalid'
+              WHERE id=:id AND claim=:claim AND phase='publishing' RETURNING id"""),
+                dict(id=row.id, claim=claim),
+            ):
+                await failure(db, row.id, Failure.INVALID)
+        return True
+    delay = backoff(row.attempts, row.created, row.stamp, random.random())
     try:
         app.send_task(
             "factory.advance",
@@ -144,14 +173,16 @@ async def publish(s: Sessions, app: Any, key: bytes) -> bool:
         )
         phase = "published"
     except Exception:
-        phase = "retry" if row.attempts < 3 else "exhausted"
+        phase = "retry" if delay is not None else "exhausted"
     async with s.begin() as db:
         await db.execute(
             text("""UPDATE workflow_outbox SET phase=:phase,
    published=CASE WHEN :phase='published' THEN clock_timestamp() ELSE published END,
    failure=CASE WHEN :phase='published' THEN NULL ELSE 'broker' END,
-   eligible=clock_timestamp()+interval '2 seconds'
+   eligible=clock_timestamp()+:delay * interval '1 second'
    WHERE id=:id AND claim=:claim AND phase='publishing'"""),
-            dict(phase=phase, id=msg.event, claim=claim),
+            dict(phase=phase, id=msg.event, claim=claim, delay=delay or 0.0),
         )
+        if phase != "published":
+            await failure(db, msg.event, Failure.BROKER if phase == "retry" else Failure.EXHAUSTED)
     return True

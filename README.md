@@ -310,3 +310,12 @@ stores pricing checkpoints in PostgreSQL and resumes only an exact operator
 decision. Use .venv/bin/python -m scripts.workflow list for read-only discovery.
 See [setup and CLI](docs/specs/day-17.md) and [acceptance status](docs/security/day-17-results.md).
 The Day 16 export remains historical and cannot be resumed.
+
+## Distributed workflows
+
+Read the [queue guide](docs/specs/day-18.md) and
+[recovery and cancellation guide](docs/specs/day-19.md). The trusted
+operator starts workers explicitly. The dashboard has no dispatch controls.
+PostgreSQL is required for live inference admission. Never reset a blocked
+reservation based on lease expiry. The three acceptance gates and one
+permitted local review are specific to the synthetic pricing task.

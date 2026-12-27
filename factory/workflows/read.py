@@ -143,7 +143,8 @@ async def detail(db: AsyncSession, w: UUID) -> Detail:
         operation=op.id if op else None,
         phase=op.phase if op else None,
         artifact=op.artifact if op else None,
-        recovery_required=row.lease != "active"
+        recovery_required=row.status != "cancelled"
+        and row.lease != "active"
         and (
             not summary
             or summary.checkpoint != latest

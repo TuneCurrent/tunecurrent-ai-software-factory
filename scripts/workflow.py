@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import UUID, uuid4
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from factory.config.settings import Settings
@@ -132,6 +133,12 @@ async def run(args: argparse.Namespace) -> None:
             if args.mode in ("inspect", "ownership"):
                 print(item.model_dump_json())
                 return
+            async with sessions.begin() as db:
+                if await db.scalar(
+                    text("SELECT 1 FROM workflow_outbox WHERE workflow=:w LIMIT 1"),
+                    dict(w=t.workflow_id),
+                ):
+                    raise SystemExit("Use distributed controls for this workflow")
             if t != pricing().model_copy(update={"workflow_id": t.workflow_id}):
                 raise ValueError
             if args.mode in ("resume", "cancel"):

@@ -9,6 +9,7 @@ from factory.models import (  # noqa: F401
     dispatch,  # noqa: F401
     patches,
     plans,
+    reliability,
     reviews,
     sources,
     tasks,

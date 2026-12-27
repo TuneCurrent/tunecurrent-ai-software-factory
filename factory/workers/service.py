@@ -21,6 +21,8 @@ from factory.patching.synthetic import fixture
 from factory.reviewing.evidence import Integrity
 from factory.workers.broker import QUEUE
 from factory.workers.dispatch import Message
+from factory.workers.inference import current_lease
+from factory.workers.reliability import Failure, failure
 from factory.workflows.checkpoint import Saver, pool
 from factory.workflows.nodes import Factory
 from factory.workflows.operator import CommandRecord
@@ -111,6 +113,11 @@ async def deliver(
                         text("UPDATE workflow_deliveries SET epoch=:e WHERE id=:a"),
                         dict(**args, e=lease.e),
                     )
+                    await db.execute(
+                        text("""UPDATE workflow_deliveries SET outcome='interrupted',
+          finished=clock_timestamp() WHERE event=:id AND epoch<:e AND outcome='received'"""),
+                        dict(**args, e=lease.e),
+                    )
                     if not await db.scalar(
                         text("""SELECT 1 FROM workflow_outbox WHERE id=:id
         AND phase IN ('publishing','published')"""),
@@ -140,7 +147,13 @@ async def deliver(
                             generate=bool(cmd and cmd.decision.action == "supply"),
                             crash=crash == w,
                         )
-                        state = await run(a, Saver(pg, lease), t, key, new=not msg.command, cmd=cmd)
+                        token = current_lease.set(lease)
+                        try:
+                            state = await run(
+                                a, Saver(pg, lease), t, key, new=not msg.command, cmd=cmd
+                            )
+                        finally:
+                            current_lease.reset(token)
                         outcome = (
                             "investigate"
                             if state.status
@@ -153,6 +166,14 @@ async def deliver(
                         text("UPDATE workflow_outbox SET phase=:phase WHERE id=:id"),
                         dict(**args, phase=outcome),
                     )
+                    if outcome == "investigate":
+                        await failure(
+                            db,
+                            msg.event,
+                            Failure.AMBIGUOUS
+                            if state.status == "waiting_for_operator_investigation"
+                            else Failure.INVALID,
+                        )
         except Lost:
             outcome = "busy"
         except Exception:
@@ -163,6 +184,15 @@ async def deliver(
     finished=clock_timestamp() WHERE id=:a"""),
             dict(**args, outcome=outcome),
         )
+        if outcome == "investigate":
+            if await db.scalar(
+                text("""UPDATE workflow_outbox SET phase='investigate',
+              failure='investigation' WHERE id=:id AND phase IN ('publishing','published')
+              AND NOT EXISTS (SELECT 1 FROM workflow_ownership WHERE workflow=:w
+               AND owner IS NOT NULL AND expires>clock_timestamp()) RETURNING id"""),
+                args,
+            ):
+                await failure(db, msg.event, Failure.INVESTIGATE)
         if outcome == "duplicate":
             await db.execute(
                 text("""UPDATE workflow_outbox SET phase='done' WHERE id=:id

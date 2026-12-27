@@ -8,9 +8,8 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from factory.patching.service import Sessions
 from factory.workflows.state import Input
 
 ACTIVE = """('created','running','waiting_for_plan_review','waiting_for_patch_review',
@@ -75,7 +74,7 @@ class Lease:
         ):
             raise Lost
 
-    async def update(self, s: Sessions, release: bool = False) -> None:
+    async def update(self, s: async_sessionmaker[AsyncSession], release: bool = False) -> None:
         values = (
             "owner=NULL,expires=clock_timestamp()"
             if release
@@ -121,7 +120,9 @@ async def acquire(db: AsyncSession, w: UUID) -> Lease:
 
 
 @asynccontextmanager
-async def owned(s: Sessions, t: Input, new: bool = False) -> AsyncIterator[Lease]:
+async def owned(
+    s: async_sessionmaker[AsyncSession], t: Input, new: bool = False
+) -> AsyncIterator[Lease]:
     async with s.begin() as db:
         if new:
             await create(db, t)

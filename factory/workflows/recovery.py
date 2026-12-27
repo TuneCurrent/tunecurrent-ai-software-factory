@@ -99,10 +99,16 @@ class Durable:
                 await service.generate(
                     self.a.sessions, self.a.client, s.patch.id, uid, self.a.limit, commit=commit
                 )
-                if (
-                    self.crash
-                    and not self.a.client.injected_transport
-                    and str(s.patch.id) == "85d666e3-a782-472d-abda-01ce01331830"
+                if self.crash and (
+                    (
+                        not self.a.client.injected_transport
+                        and str(s.patch.id) == "85d666e3-a782-472d-abda-01ce01331830"
+                    )
+                    or (
+                        self.a.client.injected_transport
+                        and self.a.client.coordinator
+                        and self.a.client.coordinator.postgres_port == 55437
+                    )
                 ):
                     os._exit(87)
             elif row.artifact != uid:
