@@ -189,3 +189,10 @@ then requests a structured local assessment outside the transaction. It
 rechecks identity under the job lock and saves immutable evidence and
 opinion at revision 0007. Loopback GET routes serve the review workspace.
 Only the explicit diff endpoint returns source. See [ADR 0011](adr/0011-review-evidence-and-dashboard.md).
+
+## Day 16 orchestration
+
+LangGraph coordinates existing stage services in a trusted operator process.
+In-memory interrupts separate model calls from development decisions. Test
+evidence is read-only. The API rechecks a sanitized export and owns no
+workflow registry. See [ADR 0012](adr/0012-langgraph-workflow-orchestration.md).

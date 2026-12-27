@@ -4,6 +4,7 @@ from factory.api.jobs import router
 from factory.api.model_status import ModelStatus, inspect_model
 from factory.api.reviews import router as reviews_router
 from factory.api.tasks import router as tasks_router
+from factory.api.workflows import router as workflow_router
 from factory.config.settings import Settings
 from factory.database import lifespan
 
@@ -12,6 +13,7 @@ app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.include_router(router)
 app.include_router(tasks_router)
 app.include_router(reviews_router)
+app.include_router(workflow_router)
 
 
 @app.get("/healthz")

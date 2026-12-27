@@ -1,3 +1,4 @@
+import { WorkflowReport } from "./WorkflowReport";
 import { Reviews } from "./Reviews";
 import { FileSearch } from "lucide-react";
 import { describe, useHealth, type Health } from "./health";
@@ -130,7 +131,7 @@ export default function App() {
             Software Factory <ChevronRight />
           </span>
           {title}
-          {pathname.startsWith("/reviews") ? (
+          {pathname.startsWith("/reviews") || pathname === "/workflows" ? (
             <span className="demo">Read only</span>
           ) : (
             <span className="demo">
@@ -164,8 +165,11 @@ export default function App() {
               element={
                 <>
                   <h1>Workflows</h1>
-                  <p>Proposed pipeline · Execution disabled</p>
-                  <Timeline />
+                  <WorkflowReport />
+                  <details className="mt-8">
+                    <summary className="cursor-pointer">Demo data</summary>
+                    <Timeline />
+                  </details>
                 </>
               }
             />

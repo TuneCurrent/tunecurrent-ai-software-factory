@@ -1,0 +1,114 @@
+"""Local report only. This process neither owns nor restores the CLI's graph."""
+
+import os
+import stat
+from pathlib import Path
+
+from fastapi import APIRouter
+
+from factory.api.jobs import DB
+from factory.api.reviews import Private
+from factory.models.reviews import CodeReview
+from factory.patching.models import PatchError
+from factory.patching.service import current
+from factory.planning.models import Strict
+from factory.repositories.workspace import TaskKey
+from factory.reviewing.evidence import Control, Integrity, aggregate
+from factory.reviewing.service import inspect
+from factory.workflows.state import STAGES, State
+
+router = APIRouter(prefix="/api", route_class=Private)
+REPORT = Path(".factory/workflow-report.json")
+
+
+class Report(Strict):
+    state: State
+    stale: bool
+    controls: tuple[Control, ...]
+    resumable: None = None
+
+
+def read_report() -> State | None:
+    try:
+        if REPORT.parent.is_symlink():
+            raise Integrity
+        fd = os.open(REPORT, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return None
+    try:
+        info = os.fstat(fd)
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o077
+            or info.st_size > 16384
+            or info.st_nlink != 1
+        ):
+            raise Integrity
+        s = State.model_validate_json(os.read(fd, 16385))
+    finally:
+        os.close(fd)
+    if tuple(x.stage for x in s.history) != STAGES[: len(s.history)] or any(
+        x.operation != s.operation(x.stage) for x in s.history
+    ):
+        raise Integrity
+    if s.status == "completed_review_only" and (
+        len(s.history) != len(STAGES)
+        or not s.review
+        or not s.original
+        or not s.patched
+        or not s.patch
+    ):
+        raise Integrity
+    return s
+
+
+@router.get("/workflows/report")
+async def report(db: DB) -> Report | None:
+    s = read_report()
+    if not s:
+        return None
+    t = s.task
+    stale = False
+    try:
+        spec = await current(db, TaskKey(t.job_id, t.revision.id, t.number, t.revision.digest))
+        if (spec.base_sha, spec.repository) != (t.base_sha, t.repository):
+            raise Integrity
+    except PatchError:
+        stale = True
+    controls: tuple[Control, ...] = ()
+    if s.patch:
+        f, p, status = await aggregate(db, s.patch.id)
+        if (p.job_id, p.revision_id, p.task_digest, p.base_sha, p.snapshot_id, p.digest()) != (
+            t.job_id,
+            t.revision.id,
+            t.revision.digest,
+            t.base_sha,
+            s.snapshot,
+            s.patch.digest,
+        ):
+            raise Integrity
+        stale = stale or status != "current"
+        if s.evidence_digest:
+            if s.evidence_digest != f.digest():
+                stale = True
+            for variant, ref in (("original", s.original), ("patched", s.patched)):
+                if not ref or not any(
+                    c.id == ref.id and c.checksum == ref.digest and c.variant == variant
+                    for c in f.controls
+                ):
+                    raise Integrity
+            controls = f.controls
+    if s.review:
+        row = await db.get(CodeReview, s.review.id)
+        if not row:
+            raise Integrity
+        r, status = await inspect(db, row)
+        if (
+            r.digest() != s.review.digest
+            or r.evidence_digest != s.evidence_digest
+            or r.opinion.assessment != s.assessment
+        ):
+            raise Integrity
+        stale = stale or status != "current"
+    return Report(state=s, stale=stale, controls=controls)

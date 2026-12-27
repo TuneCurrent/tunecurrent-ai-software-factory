@@ -302,3 +302,11 @@ cd frontend && FACTORY_API_PORT=18115 node_modules/.bin/vite --host 127.0.0.1 --
 Open [Reviews](http://127.0.0.1:15115/reviews). The local pricing opinion
 is advisory even when every patched test passes. See the [CLI and API](docs/specs/day-15.md)
 and [live results](docs/security/day-15-results.md). No inference on startup.
+
+## LangGraph workflows
+
+Use make workflow-demo for the interactive synthetic demonstration. The
+authorized evidence-reuse path uses make workflow-live and three explicit
+operator gates. A CLI restart loses graph checkpoints. Existing PostgreSQL
+stage artifacts survive. The Workflows page shows a read-only snapshot.
+See [Day 16 operation and launch commands](docs/specs/day-16.md).

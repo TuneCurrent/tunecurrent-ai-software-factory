@@ -1,0 +1,92 @@
+.wf {
+  margin-top: 14px;
+}
+.wf-title {
+  font-size: 22px;
+  letter-spacing: -0.6px;
+  text-transform: capitalize;
+}
+.wf-track {
+  display: flex;
+  gap: 5px;
+}
+.wf-track i {
+  flex: 1;
+  height: 6px;
+  border-radius: 10px;
+  background: var(--border);
+}
+.wf-track .complete {
+  background: var(--green);
+}
+.wf-track .current {
+  background: var(--accent);
+}
+.wf-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 0;
+  min-height: 57px;
+}
+.wf-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  background: var(--border);
+  height: 100%;
+  width: 1px;
+}
+.wf-dot {
+  position: relative;
+  flex: none;
+  background: var(--rail);
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  color: var(--sub);
+}
+.wf-dot.complete {
+  color: var(--green);
+  border-color: var(--green);
+}
+.wf-dot.current {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+.wf-dot .lucide {
+  color: inherit;
+}
+.wf-step span {
+  margin-left: auto;
+  text-transform: capitalize;
+  text-align: right;
+}
+.wf-step b {
+  font-weight: 550;
+}
+.wf .rv-layout > div:first-child {
+  display: flex;
+  align-self: stretch;
+}
+@media (max-width: 520px) {
+  .wf-step {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 3px 10px;
+    padding: 10px 0;
+  }
+  .wf-dot {
+    grid-row: span 2;
+  }
+  .wf-step span {
+    margin: 0;
+    justify-self: start;
+    text-align: left;
+  }
+}

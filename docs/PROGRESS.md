@@ -123,3 +123,9 @@ One local Qwen4 review persisted at 0007 and matched after restart. The
 model reported zero findings within the synthetic pricing scope. Both
 previous controls were reviewed without rerunning them. 721 tests passed.
 See [measured results](security/day-15-results.md).
+
+## Day 16 — Local orchestration
+
+786 regressions passed. The live pricing graph resumed through three
+interrupts, verified existing evidence and persisted one Qwen4 advisory
+review. No additional execution occurred. See [results](security/day-16-results.md).
