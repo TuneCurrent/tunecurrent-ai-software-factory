@@ -36,3 +36,9 @@ Do not resume 60d9f82a-20e9-4f85-94fa-c9bc1a7d47b4 even if the operator
 acknowledges the absent plan. Compare inspect output with the exact plan
 gate binding in security/day-17-results.md. Do not generate a plan. A separate
 patch acknowledgment is required. No live inference has been attempted.
+
+## Combined milestone supersedes standalone acceptance
+
+Preserve the existing paused Day 17 workflow unchanged. Revision 0009 is
+installed. Read specs/day-18.md and ADR 0014. Continue with reliability,
+then start a new distributed workflow and require separate human decisions.

@@ -5,7 +5,16 @@ from sqlalchemy import Connection
 
 from factory.config.settings import Settings
 from factory.database import engine_for
-from factory.models import patches, plans, reviews, sources, tasks, test_jobs, workflows  # noqa: F401
+from factory.models import (  # noqa: F401
+    dispatch,  # noqa: F401
+    patches,
+    plans,
+    reviews,
+    sources,
+    tasks,
+    test_jobs,
+    workflows,
+)
 from factory.models.jobs import Base
 
 

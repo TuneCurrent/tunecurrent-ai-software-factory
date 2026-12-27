@@ -135,3 +135,8 @@ review. No additional execution occurred. See [results](security/day-16-results.
 Installed the asynchronous PostgreSQL saver, rehearsed and applied 0008,
 and added fenced local recovery and a read-only timeline. See
 [verified results and pending gates](security/day-17-results.md).
+
+## Day 18 — Distributed delivery
+
+Verified the [Redis and Celery path](security/day-18-results.md) using
+mock inference. Combined live acceptance follows the reliability checks.

@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from factory.config.settings import Settings
 from factory.llm.models import GenerateRequest, GenerateResponse
+from factory.workers.inference import reserve
 
 
 class OllamaError(Exception):
@@ -58,6 +59,7 @@ async def _gate(seconds: float) -> AsyncIterator[None]:
 class OllamaClient:
     def __init__(self, settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None):
         self.injected_transport = transport is not None
+        self.coordinator = settings if transport is None else None
         self._queue = settings.ollama_queue_timeout
         self._limit = settings.ollama_max_output_tokens
         self._model = settings.ollama_model
@@ -101,7 +103,7 @@ class OllamaClient:
                 "num_ctx": request.num_ctx,
             },
         )
-        async with _gate(self._queue):
+        async with _gate(self._queue), reserve(self.coordinator, self._queue):
             try:
                 async with self._http.stream("POST", "/api/generate", json=payload) as result:
                     if result.status_code == 404:

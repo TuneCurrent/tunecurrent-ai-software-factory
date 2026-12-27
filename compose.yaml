@@ -28,5 +28,30 @@ services:
       POSTGRES_PASSWORD: ${FACTORY_TEST_PASSWORD:?Run make db-init}
     ports: ["127.0.0.1:55437:5432"]
     tmpfs: ["/var/lib/postgresql/data:size=192m"]
+  queue: &queue
+    image: redis:8.2.5-alpine@sha256:82db05459fb850cc3fe2bfa510a054323247bbd0ecb8831272e41fe14b9ead82
+    profiles: [queue]
+    mem_limit: 256m
+    cpus: 0.5
+    ports: ["127.0.0.1:56379:6379"]
+    volumes: ["./.factory/redis.conf:/run/private.conf:ro"]
+    tmpfs: ["/data:size=16m", "/tmp:size=1m"]
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        cp /run/private.conf /tmp/redis.conf
+        chmod 600 /tmp/redis.conf
+        chown redis /tmp/redis.conf
+        exec docker-entrypoint.sh redis-server /tmp/redis.conf
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(awk '/^requirepass / {print $$2}' /run/private.conf) redis-cli ping | grep -qx PONG"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+  queue-test:
+    <<: *queue
+    profiles: [test]
+    ports: ["127.0.0.1:56380:6379"]
+    volumes: ["./.factory/redis-test.conf:/run/private.conf:ro"]
 volumes:
   factory_data:

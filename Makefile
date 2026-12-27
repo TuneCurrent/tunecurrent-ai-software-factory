@@ -126,3 +126,25 @@ workflow-recovery-test:
 	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_durable_db.py
 workflow-recovery-live:
 	$(BIN)/python -m scripts.workflow start
+
+.PHONY: queue-up queue-check queue-stop queue-test-up queue-test-stop worker outbox-publisher distributed-test distributed-live
+queue-up: db-init
+	@$(BIN)/python -c 'from factory.workers.broker import credential;credential(False,True)'
+	$(COMPOSE) up -d --no-deps --wait queue
+queue-test-up: db-init
+	@$(BIN)/python -c 'from factory.workers.broker import credential;credential(True,True)'
+	$(COMPOSE) up -d --no-deps --wait queue-test
+queue-test-stop:
+	$(COMPOSE) stop queue-test
+queue-check:
+	@$(BIN)/python -c 'from factory.workers.broker import connection;assert connection(False).ping();print("Queue ready")'
+queue-stop:
+	$(COMPOSE) stop queue
+worker:
+	$(BIN)/python -m scripts.distributed worker
+outbox-publisher:
+	$(BIN)/python -m scripts.distributed publish
+distributed-live:
+	$(BIN)/python -m scripts.distributed start
+distributed-test:
+	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_distributed.py
