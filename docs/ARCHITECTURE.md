@@ -181,3 +181,11 @@ The Day 11 runner remains fixed and separate. The new local CLI uses shared
 isolation and transfer primitives. No public trigger or execution from a task.
 See [ADR 0010](adr/0010-bounded-test-jobs.md) and the
 [Day 14 lifecycle](specs/day-14.md). Cleanup uncertainty blocks new work.
+
+## Day 15 advisory reviews
+
+The operator CLI verifies task, optional plan, patch and terminal evidence,
+then requests a structured local assessment outside the transaction. It
+rechecks identity under the job lock and saves immutable evidence and
+opinion at revision 0007. Loopback GET routes serve the review workspace.
+Only the explicit diff endpoint returns source. See [ADR 0011](adr/0011-review-evidence-and-dashboard.md).

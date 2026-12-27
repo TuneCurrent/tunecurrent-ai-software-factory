@@ -9,6 +9,8 @@ export default defineConfig({
   plugins: [react(), tailwind()],
   server: {
     proxy: {
+      "^/api/(reviews(/[a-fA-F0-9-]{36})?|patches/[a-fA-F0-9-]{36}/(review-summary|diff|test-evidence))([?].*)?$":
+        "http://127.0.0.1:" + port,
       "^/(healthz|readyz|api/system/model-status)$": "http://127.0.0.1:" + port,
     },
   },

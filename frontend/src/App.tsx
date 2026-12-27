@@ -1,3 +1,5 @@
+import { Reviews } from "./Reviews";
+import { FileSearch } from "lucide-react";
 import { describe, useHealth, type Health } from "./health";
 import { SystemHealth } from "./SystemHealth";
 import { useRef, useState, useEffect } from "react";
@@ -48,6 +50,7 @@ import {
 const pages = [
   ["Overview", "/", LayoutDashboard],
   ["Jobs", "/jobs", Layers],
+  ["Reviews", "/reviews", FileSearch],
   ["Agents", "/agents", Bot],
   ["Repositories", "/repositories", GitFork],
   ["Workflows", "/workflows", Workflow],
@@ -68,7 +71,7 @@ function Sidebar({ close }: { close?: () => void }) {
       <nav aria-label="Main">
         {pages.map(([name, path, Icon], i) => (
           <div key={path}>
-            {(i === 0 || i === 5) && (
+            {(i === 0 || i === 6) && (
               <small>{i ? "System" : "Workspace"}</small>
             )}
             <NavLink to={path} onClick={close}>
@@ -93,7 +96,11 @@ export default function App() {
   const { pathname } = useLocation();
   const title =
     pages.find(([, path]) => path === pathname)?.[0] ??
-    (pathname.startsWith("/jobs/") ? "Job details" : "Not found");
+    (pathname.startsWith("/jobs/")
+      ? "Job details"
+      : pathname.startsWith("/reviews/")
+        ? "Code review"
+        : "Not found");
   useEffect(() => {
     document.title = title + " · TuneCurrent";
     document.querySelector("main")?.focus({ preventScroll: true });
@@ -123,10 +130,14 @@ export default function App() {
             Software Factory <ChevronRight />
           </span>
           {title}
-          <span className="demo">
-            <FlaskConical />
-            Demo data
-          </span>
+          {pathname.startsWith("/reviews") ? (
+            <span className="demo">Read only</span>
+          ) : (
+            <span className="demo">
+              <FlaskConical />
+              Demo data
+            </span>
+          )}
           <button
             aria-label={light ? "Use dark theme" : "Use light theme"}
             onClick={() => {
@@ -139,6 +150,7 @@ export default function App() {
         </header>
         <main id="content" tabIndex={-1}>
           <Routes>
+            <Route path="/reviews/:id?" element={<Reviews key={pathname} />} />
             <Route path="/" element={<Overview />} />
             <Route path="/jobs" element={<Jobs />} />
             <Route path="/jobs/:id" element={<Details />} />
@@ -303,6 +315,7 @@ function Jobs() {
   return (
     <>
       <h1>Jobs</h1>
+      <Link to="/reviews">Browse persisted reviews →</Link>
       <p>Browse sample engineering work.</p>
       <div className="filters">
         <label>
@@ -378,7 +391,8 @@ function Details() {
   if (!job) return <Missing job />;
   return (
     <>
-      <Link to="/jobs">← All jobs</Link>
+      <Link to="/jobs">← All jobs</Link> ·{" "}
+      <Link to="/reviews">Browse persisted reviews</Link>
       <h1>{job.title}</h1>
       <p>
         {id} · {job.repo} · <Status job={job} />

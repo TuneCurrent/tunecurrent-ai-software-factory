@@ -1,37 +1,35 @@
-# Handoff after Day 14 live acceptance
+# Handoff after Day 15
 
-Read AGENTS.md, architecture, roadmap, progress, ADRs 0007–0010,
-specs/day-14.md and security/day-14-results.md. Check status, remote,
-recent commits and both CI jobs. Preserve development PostgreSQL at 0006,
-all 47 prior records and both terminal jobs, the existing named volume,
-credentials and protected backups. Use DOCKER_CONTEXT=desktop-linux for
-database targets. No permit remains available. Do not repeat live execution.
+Read AGENTS.md, README, architecture, roadmap, ADRs 0007–0011 and the
+Day 13–15 specifications and security records. Inspect status, diffs, history,
+remote and CI. Preserve .factory/db.env, backups, database on 127.0.0.1:55436,
+named volume, revision 0007, 49 previous rows and two immutable reviews.
+Use DOCKER_CONTEXT=desktop-linux for database targets and DB_START_EXISTING=1
+if starting the existing service. Preserve the Colima pin and dedicated empty
+inventory. Never prune. No permits remain. No live reruns are authorized.
 
-Read-only verification from the repository root:
+Verify using .venv/bin/python -m scripts.review inspect 5332faed-04d3-4450-8e50-ec2db4cae07e
+and compare with security/day-15-results.md. Use the README loopback commands.
+Run make check (623), make repository-demo, make db-test-up, make db-test (64),
+make db-test-stop, make db-check, make frontend-check (34) and make frontend-build.
+Smoke generation writes records and is unnecessary for readback.
 
-```sh
-.venv/bin/python -m scripts.bounded review 4d38d9e2-9add-477c-b627-b0eb24f003d2
-.venv/bin/python -m scripts.bounded review 2bfe600f-3722-40ac-bc07-0ebf257a6f51
-```
+## Day 16 — LangGraph orchestration, not yet implemented
 
-Expect CLI exit 1 for the negative control and 0 for the positive control.
-Compare hashes against the security record. Run make check (583 offline),
-make repository-demo, make db-test-up, make db-test (51), make db-test-stop,
-make db-check, make frontend-check (23) and make frontend-build.
+Connect factory.planning.service.propose, factory.patching.service.generate,
+factory.testing.jobs and factory.reviewing.service.generate through explicit
+stages. Carry stable job and revision UUIDs, task digest, repository/base,
+plan ID, snapshot, proposal ID and digest, execution references and checksums,
+review ID and evidence digest. Keep secrets, permit bodies and source out of
+graph state. Verify the current task, grant, hashes and stage ownership on
+every transition and resume. Serialize inference through the existing gate.
+Use durable stage IDs and inspect existing outputs before any repeated write.
 
-## Dedicated sandbox
-
-Day 12 passed both live targets with zero remaining containers.
-See security/day-12-results.md for evidence and ADR 0007 for
-provisioning. Use the README restart command with --mount none and
---activate=false. Preserve the operator pin. The Docker Desktop context
-must remain desktop-linux. Set DOCKER_CONTEXT=desktop-linux for local
-database Make targets. Verify the sandbox is empty with
-`docker --context colima-factory-sandbox ps -aq`. Never prune. No model,
-repository code or task approval may initiate a run.
-
-#
-Use the immutable proposal and verified outcome as separate evidence.
-Preserve explicit diff access and stale indicators. Treat source and findings
-as untrusted text. Neither a pass nor a dashboard action grants approval,
-execution, merge or deployment authority.
+Pause for human review before progressing from proposals. Default to execution
+denied. A test request is pending only. Keep permit issuance and dispatch
+under separate explicit operator control outside automatic transitions.
+Consume only independently verified results. Route missing evidence to a
+waiting state, stale inputs to revalidation, bad integrity to rejection and
+timeouts or cancellation to explicit failure. Unknown cleanup blocks further
+work pending operator investigation. Never replay ambiguous execution.
+A successful review remains advisory. No automatic application, merge or deploy.

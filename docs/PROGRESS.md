@@ -116,3 +116,10 @@ was rehearsed and applied with all 47 prior records preserved. The original
 failed five tests and the patch passed five. Both terminal reviews matched
 after restart. The dedicated engine was empty after each run.
 See [evidence](security/day-14-results.md).
+
+## Day 15 — Live review and dashboard
+
+One local Qwen4 review persisted at 0007 and matched after restart. The
+model reported zero findings within the synthetic pricing scope. Both
+previous controls were reviewed without rerunning them. 721 tests passed.
+See [measured results](security/day-15-results.md).

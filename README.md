@@ -285,5 +285,20 @@ proposal. [Operator procedure](docs/specs/day-14.md) covers planning,
 request, verification, cancellation, recovery and result review. Only the two
 pinned pricing inputs are eligible. A proposal, task decision or CLI request
 cannot authorize execution. No real repository grant exists. The development
-database is at 0006. Both one-use permits were consumed. See the
+database is at 0007. Both one-use permits were consumed. See the
 [live acceptance evidence](docs/security/day-14-results.md).
+
+## Review dashboard
+
+Run the API and frontend in separate terminals from the repository root.
+
+```sh
+.venv/bin/uvicorn factory.api.main:app --host 127.0.0.1 --port 18115 --no-access-log
+```
+```sh
+cd frontend && FACTORY_API_PORT=18115 node_modules/.bin/vite --host 127.0.0.1 --strictPort --port 15115 --bypass-lock
+```
+
+Open [Reviews](http://127.0.0.1:15115/reviews). The local pricing opinion
+is advisory even when every patched test passes. See the [CLI and API](docs/specs/day-15.md)
+and [live results](docs/security/day-15-results.md). No inference on startup.
