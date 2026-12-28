@@ -29,6 +29,7 @@ class Evidence(Strict):
     tests: Digest
     reference: UUID
     passed: int = Field(gt=0)
+    synthetic: bool = False
 
 
 class Target(Strict):
@@ -45,6 +46,18 @@ class Preview(Strict):
 
     def payload(self) -> dict[str, str | bool]:
         e = self.evidence
+        if e.synthetic:
+            return dict(
+                title="[TEST ONLY] Draft contract rehearsal",
+                head=f"factory/test-only/{self.operation}",
+                base="main",
+                draft=True,
+                body=(
+                    f"<!-- factory-test:{self.operation} -->\n"
+                    f"Repository: {e.repository}\nBase: {e.base}\n"
+                    "Simulated evidence only. No repository tests ran. Do not publish."
+                ),
+            )
         return dict(
             title=f"Draft change for revision {e.revision}",
             head=f"factory/{self.operation}",
@@ -65,6 +78,8 @@ def prepare(e: Evidence, t: Target) -> Preview:
     if e.base != t.base:
         raise Blocked("base_changed")
     identity = f"factory/draft/v1/{t.repo_id}/{e.base}/{e.revision}/{e.patch}"
+    if e.synthetic:
+        identity = "test-only/" + identity
     return Preview(operation=uuid5(NAMESPACE_URL, identity), target=t, evidence=e)
 
 

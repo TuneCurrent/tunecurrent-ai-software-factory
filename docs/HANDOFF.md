@@ -54,3 +54,8 @@ Claim fencing and five recovery cases passed. The inbound receiver has been reti
 Two live one-shot polls returned no new observations. The watcher is opt-in.
 Use make github-watch and the maintenance worker for continuous operation.
 Do not configure a callback. See specs/day-23.md for the read-only preflight and remaining work.
+
+Use make draft-check for the current music repository rehearsal. Keep the
+pricing workflow as a rejection case only. For real evidence obtain an
+explicit source grant with exact paths and commit, a repository-specific
+test definition and a reviewed patch against that same commit. See day-23.

@@ -167,3 +167,8 @@ Day 23 started with read-only publication preflight, draft rendering and
 offline reconciliation. Real pricing evidence correctly failed repository
 matching. make check passed with 746 offline tests including 11 new cases.
 No remote write, publication credential, migration or generated change.
+
+Day 23 positive draft tests now target TuneCurrent/tunecurrent-ai-music-feedback.
+Live GETs verified ID 1501431853 and main 4a21b24bd90325d6456c9571d9a11a7d0e23a968.
+make check passed 748 offline tests. The overlapping targeted suite passed
+16 tests including disposable PostgreSQL. No target source or writes involved.

@@ -1,6 +1,16 @@
 # Day 23 — Draft pull requests
 
-## Read-only preflight implemented
+## Configured repository check
+
+Run `make draft-check` with the development database and read-only GitHub PAT.
+The check verifies the connected account, numeric repository pin and exact
+main SHA for TuneCurrent/tunecurrent-ai-music-feedback. A stale baseline
+fails closed. Investigate the change before refreshing with make github-poll.
+A deterministic test-only preview uses simulated identifiers, a separate
+operation namespace and no claims about passing repository tests. It creates
+no GitHub or database records. This does not exercise repository code.
+
+## Historical pricing rejection test
 
 Run from the checkout with development PostgreSQL available.
 

@@ -172,3 +172,7 @@ github-poll:
 	$(BIN)/python -m factory.integrations.poll
 github-watch:
 	$(BIN)/python -m factory.integrations.poll --watch
+
+.PHONY: draft-check
+draft-check:
+	$(BIN)/python -m scripts.draft_check
