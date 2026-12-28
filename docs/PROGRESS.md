@@ -172,3 +172,8 @@ Day 23 positive draft tests now target TuneCurrent/tunecurrent-ai-music-feedback
 Live GETs verified ID 1501431853 and main 4a21b24bd90325d6456c9571d9a11a7d0e23a968.
 make check passed 748 offline tests. The overlapping targeted suite passed
 16 tests including disposable PostgreSQL. No target source or writes involved.
+
+Day 23 music validation at 4a21b24 reproduced two failures in eight cases.
+The formatted proposal passed all eight. Both initial and formatted runs
+cleaned up their sandbox containers. git apply --check --whitespace=error
+passed against the clean target. Factory make check passed 751 offline tests.

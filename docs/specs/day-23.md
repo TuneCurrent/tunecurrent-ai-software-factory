@@ -41,3 +41,17 @@ Use a separate selected-repository publication token only after authorization.
 Implement bounded GitHub writes and read-back reconciliation, including
 partial ref creation and ambiguous results. Test process loss and stale owners.
 Never force, merge or deploy. No publication transport is enabled today.
+
+## Music repository validation control
+
+With explicit local test authorization, use
+`.venv/bin/python -m scripts.music_validation`. This operator-only check
+reads two pinned Git blobs from the sibling music checkout at
+4a21b24bd90325d6456c9571d9a11a7d0e23a968. It proposes ASCII case-insensitive
+MIME comparisons and two parameterized regressions. Only the hash-checked
+validator is executed inside the pinned Colima sandbox. The guest supplies
+a fixed 1024-byte settings limit. Eight direct function cases cover MIME
+case, extension, mismatches, line endings, empty and oversized input.
+The target pytest suite and upload/storage integration are outside this check.
+The private unified diff stays under .factory/day23. This is local control
+evidence only. No workflow approval, durable review or R2 binding is implied.
