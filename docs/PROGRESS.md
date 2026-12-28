@@ -177,3 +177,8 @@ Day 23 music validation at 4a21b24 reproduced two failures in eight cases.
 The formatted proposal passed all eight. Both initial and formatted runs
 cleaned up their sandbox containers. git apply --check --whitespace=error
 passed against the clean target. Factory make check passed 751 offline tests.
+
+Day 23 pinned pytest control reproduced both new failures and passed all
+12 module cases on the proposed fix. Direct controls passed 8/8. Factory
+make check passed 753 offline tests with 122 skipped. Dedicated sandbox
+empty after verification. Music checkout unchanged.

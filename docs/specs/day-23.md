@@ -48,10 +48,18 @@ With explicit local test authorization, use
 `.venv/bin/python -m scripts.music_validation`. This operator-only check
 reads two pinned Git blobs from the sibling music checkout at
 4a21b24bd90325d6456c9571d9a11a7d0e23a968. It proposes ASCII case-insensitive
-MIME comparisons and two parameterized regressions. Only the hash-checked
-validator is executed inside the pinned Colima sandbox. The guest supplies
+MIME comparisons and two parameterized regressions. The hash-checked validator and updated pytest
+module run inside the pinned Colima sandbox. The guest supplies
 a fixed 1024-byte settings limit. Eight direct function cases cover MIME
 case, extension, mismatches, line endings, empty and oversized input.
-The target pytest suite and upload/storage integration are outside this check.
+The same guest runs the 12 cases in the proposed audio validation test module
+with pytest 9.2.0 using the verified validator in memory. Test dependencies
+come from an allowlisted, checksum-pinned Python archive built locally.
+A changed runner requires separate inspection before updating its pin.
+The guest checks the exact regression IDs, collection counts and agreement
+with direct probes. The suites overlap. Do not sum them as unique coverage.
+Application initialization, storage and other test modules remain untested.
+The JSON receipt records both controls and artifact hashes. Its filename
+is its SHA-256. This is a local record without a trusted signature.
 The private unified diff stays under .factory/day23. This is local control
 evidence only. No workflow approval, durable review or R2 binding is implied.

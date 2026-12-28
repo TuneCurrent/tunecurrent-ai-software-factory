@@ -62,8 +62,13 @@ test definition and a reviewed patch against that same commit. See day-23.
 
 Day 23 local control now exists. Use only the formatted private patch
 .factory/day23/6edb837c2dc68db4b5986ec43ed4f3c719be58889fd7cb348b905814b8c7e04d.patch
-with harness SHA-256 b7b49f42fe67c7c2a8642e5431cedcf07f798c5268b96f57a0cf53d1b3a580d8.
+with harness SHA-256 2c920a7fa541c31c4d6274ec823c7945eb967a2439c6442c6fc6dcb616eddb1b.
 The earlier formatting iteration is obsolete. The target checkout is unchanged.
 See specs/day-23.md. Keep these controls separate from pricing and simulated
 evidence. Before publication obtain a matching durable task, review and
 artifact binding, fresh base check, and explicit branch and PR authorization.
+
+Local paired pytest receipt in .factory/day23
+00a31337f92e9db74c5104426eeb7d54b29798b85e7b646e33c382ca2cad22fa.json.
+Only the validator module ran with fixed settings. Do not use this unsigned
+report as a publication grant or as full application test evidence.

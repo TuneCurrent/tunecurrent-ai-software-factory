@@ -5,12 +5,14 @@ import difflib
 import json
 import os
 import subprocess
+from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
-from factory.sandbox.docker import GUEST, Capture, Docker, Unsafe, command, create_args
+from factory.sandbox.docker import GUEST, IMAGE_ID, Capture, Docker, Unsafe, command, create_args
 from factory.testing.runtime import LIMITS, WORK, classify, validate_container
+from scripts.music_pytest import RUNNER, UPDATED, bundle, suite
 
 BASE = "4a21b24bd90325d6456c9571d9a11a7d0e23a968"
 SOURCE = "app/services/audio_validation.py"
@@ -39,7 +41,7 @@ challenge=sys.stdin.buffer.readline(34)
 require(len(challenge)==33 and challenge.endswith(b"\\n"))
 sys.stdout.buffer.write(b"READY "+challenge)
 sys.stdout.buffer.flush()
-fd,=input_area()
+fd,test_fd,tool_fd=input_area()
 data=os.pread(fd,2049,0)
 require(hashlib.sha256(data).hexdigest()==sys.argv[1])
 require(sys.argv[1] in {(BEFORE, AFTER)!r})
@@ -55,6 +57,7 @@ for name,mime,size,expected in {CASES!r}:
   failed+=expected is not None
  else:
   failed+=expected is None or result!=expected
+{suite()}
 sys.stdout.buffer.write(b"PASS "+challenge)
 sys.stdout.buffer.flush()
 raise SystemExit(10+failed)
@@ -90,8 +93,8 @@ def patched(data: bytes) -> bytes:
     return result
 
 
-def exercise(data: bytes) -> int:
-    if digest(data) not in (BEFORE, AFTER):
+def exercise(data: bytes, tests: bytes, tools: bytes) -> int:
+    if digest(data) not in (BEFORE, AFTER) or digest(tests) != UPDATED or digest(tools) != RUNNER:
         raise Unsafe
     engine = Docker()
     engine.preflight()
@@ -101,7 +104,14 @@ def exercise(data: bytes) -> int:
     argv = command(WORK, LIMITS)
     argv[3:5] = [HARNESS, digest(data)]
     capture = Capture()
-    payload = json.dumps([[SOURCE, digest(data), base64.b64encode(data).decode()]]).encode()
+    payload = json.dumps(
+        [
+            [name, digest(content), base64.b64encode(content).decode()]
+            for name, content in ((SOURCE, data), (TEST, tests), ("runner.zip", tools))
+        ]
+    ).encode()
+    if len(payload) > 1500000:
+        raise Unsafe
     cid = ""
     try:
         cid = engine.call(*create_args(run, WORK, LIMITS)[: -len(argv)], *argv)
@@ -119,7 +129,7 @@ def exercise(data: bytes) -> int:
             raise Unsafe
     # Check transport and kernel independently of the pricing suite's five-case count.
     if state["ExitCode"] not in range(10, 11 + len(CASES)):
-        raise Unsafe
+        raise Unsafe(state["ExitCode"], capture.count)
     if classify(capture, state, False).status not in ("passed", "failed"):
         raise Unsafe
     return int(state["ExitCode"]) - 10
@@ -147,7 +157,10 @@ def main() -> None:
     ]
     updated = b"".join(lines)
     patch = (diff(SOURCE, original, candidate) + diff(TEST, tests, updated)).encode()
-    results = [exercise(original), exercise(candidate)]
+    if digest(patch) != "6edb837c2dc68db4b5986ec43ed4f3c719be58889fd7cb348b905814b8c7e04d":
+        raise Unsafe
+    tools = bundle()
+    results = [exercise(data, updated, tools) for data in (original, candidate)]
     if results != [2, 0]:
         raise Unsafe
     directory = Path(".factory/day23")
@@ -159,18 +172,34 @@ def main() -> None:
     except FileExistsError:
         if path.is_symlink() or path.read_bytes() != patch:
             raise Unsafe from None
-    print(
-        json.dumps(
+    report = dict(
+        schema="music-validation-v1",
+        repository="TuneCurrent/tunecurrent-ai-music-feedback",
+        base=BASE,
+        patch=digest(patch),
+        original=BEFORE,
+        candidate=AFTER,
+        tests=UPDATED,
+        harness=digest(HARNESS.encode()),
+        runner=RUNNER,
+        image=IMAGE_ID,
+        completed=datetime.now(UTC).isoformat(),
+        settings="fixed 1024-byte limit",
+        controls=[
             dict(
-                base=BASE,
-                patch=digest(patch),
-                harness=digest(HARNESS.encode()),
-                cases=len(CASES),
-                failures=results,
-                publication_authorized=False,
+                variant=variant,
+                direct=dict(passed=len(CASES) - failed, failed=failed),
+                pytest=dict(passed=12 - failed, failed=failed),
             )
-        )
+            for variant, failed in zip(("original", "patched"), results, strict=True)
+        ],
+        publication_authorized=False,
     )
+    encoded = json.dumps(report, sort_keys=True, indent=2).encode()
+    receipt = directory / (digest(encoded) + ".json")
+    with receipt.open("xb") as f:
+        f.write(encoded)
+    print(receipt)
 
 
 if __name__ == "__main__":
