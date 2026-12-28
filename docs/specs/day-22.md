@@ -1,45 +1,50 @@
-# Repository event intake
+# Pull-based GitHub intake
 
-Start make webhook-ingress on loopback 18222. In another terminal use
-make webhook-live for the signed synthetic issue only, before pinning a hook.
-Start .venv/bin/python -m scripts.events worker and invoke
-.venv/bin/python -m scripts.events publish once per due event. Publication
-claims expire after 60 seconds. Reinvoke after queue loss or worker failure,
-up to three claims, then inspect manually. Stop with Ctrl-C. The maintenance
-worker validates the pinned repository through the read PAT before recording
-pending_review. No workflow tasks are registered there. The outbox admits
-64 outstanding events under the same admission lock as workflow dispatch,
-with a separate event budget. PostgreSQL failure returns 503. Redis failure
-leaves intent durable. Monitor phase and attempt in github_outbox.
+This supersedes the inbound design. No callback, public DNS, tunnel, webhook
+secret or GitHub write permissions are required. Use the protected configuration
+in day-21.md. Run make github-check once to establish the account and repository
+pins and initial main SHA. Subsequent checks preserve the poll baseline.
 
-## External acceptance outstanding
+With development PostgreSQL available, run make github-poll to reconcile one
+snapshot into the inbox and outbox. This command performs no publication.
+For continuous operation with Redis available use two local terminals.
 
-Obtain separate approval for a specific HTTPS callback and webhook creation.
-Forward only POST /api/webhooks/github to the dedicated ingress, never Vite
-or the main API. Require TLS validation and cap requests at 256 KiB. Preserve
-raw bytes and signature headers, disable body logging and rate limit upstream.
-In the configured repository under Settings → Webhooks → Add webhook,
-choose application/json, supply the separate webhook secret locally, enable
-SSL verification and select Issues, Pull requests and Pushes. Verify ping in
-Recent Deliveries and match its UUID to github_deliveries. Pin the numeric
-FACTORY_GITHUB_HOOK_ID in the protected file. Rotate secrets in coordination
-with GitHub. Header identity is auxiliary because HMAC covers only the body.
-Have the operator open an approved synthetic issue and compare delivery,
-event, candidate and outbox IDs. With authorization redeliver and confirm
-the duplicate count increases without another candidate. Never use the
-synthetic test as evidence of a GitHub-originated delivery.
+```sh
+.venv/bin/python -m scripts.events worker
+```
 
-See [event schemas](https://docs.github.com/en/webhooks/webhook-events-and-payloads).
-Only issues opened/edited/reopened, PR opened/synchronize and nondeleted
-main pushes are eligible. Ping is receipt-only. Do not trust titles or text.
+```sh
+make github-watch
+```
 
-### Worker upgrade and recovery
+The foreground watcher polls immediately and waits five minutes after each
+cycle. It publishes up to eight due maintenance messages per cycle. Stop
+with Ctrl-C. No launch service is installed. On failure the process exits.
+Resolve connectivity or rate limiting, verify the pinned account, rotate a
+revoked PAT per day-21, then restart. To publish one due record manually use
+.venv/bin/python -m scripts.events publish. Use matching publisher and worker
+versions. Claims expire after 60 seconds and stop after three attempts.
+Investigate exhausted rows manually. Old messages without an attempt cannot
+commit. Only a current attempt can record failure or pending_review.
 
-Stop old maintenance publishers and workers together before upgrading.
-Each message now carries the event UUID and a bounded attempt number.
-Old one-argument messages cannot authorize processing. Reclaim due rows
-using the publisher after 60 seconds, respecting the three-attempt cap.
-During repository verification, a worker can lose its claim. Both success
-and failure writes require a matching unexpired published attempt.
-Run make distributed-test with db-test and queue-test running. The test
-advances deadlines only in a UUID-named disposable database.
+## Snapshot guarantees
+
+GET requests are restricted to the pinned repository and authenticated user.
+Scan open issues and open PRs ordered by latest update. The issues endpoint
+also returns PRs, which count toward its 100-item cap but are skipped there.
+Read up to five pages of 20 per endpoint plus an overflow probe. Reject
+overflow, oversized responses and incomplete reads before advancing state.
+The first pull includes already open items. Subsequent observations use issue
+ID, number, update timestamp and content digest, PR ID, number and head SHA,
+or the previous and current main SHA. Input text is untrusted and discarded.
+For main observations the stored sender identifies the polling account,
+not the commit author. Never infer approval from sender identity.
+
+The durable semantic key suppresses repeated snapshots across restarts.
+Up to 64 outstanding intents are allowed. Deferred items are reconsidered
+on the next scan if still visible. A poll captures current state only.
+It can miss intermediate commits, briefly open items, repeated transitions
+and PR edits without a head change. Check freshness before human review.
+Historical synthetic deliveries are retained. Polls create no delivery IDs
+or signature claims. The dashboard exposes observations and pending candidates.
+No task conversion, model invocation, sandbox or publication is authorized.

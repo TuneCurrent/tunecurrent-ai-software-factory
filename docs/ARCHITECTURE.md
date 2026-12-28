@@ -221,5 +221,5 @@ See ADRs 0016–0018. PostgreSQL owns export leases and references, repository
 pins, delivery receipts, processing intent and human review candidates.
 Redis carries event UUIDs. The local dashboard reads paginated /api/ledger
 routes with no-store protection. Only committed references can request
-verified redacted content. Webhook ingress runs separately on loopback.
+verified redacted content. ADR 0019 replaces webhook ingress with outbound polling. Historical receipts remain available.
 No credentials are needed by ordinary CI or probes.

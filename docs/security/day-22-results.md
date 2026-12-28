@@ -34,3 +34,14 @@ simulated revoked credentials, and exercised both late success and late
 failure after another claim. Every case produced one pending candidate
 on attempt two. GitHub was mocked. No token was actually revoked or broker
 daemon killed. This covers the outstanding local failure cases above.
+
+## Pull architecture supersedes the external callback gate
+
+Removed the receiver and sender CLI. Two live make github-poll calls returned
+zero observations and zero accepted items for the pinned repository. Main
+was unchanged and both open lists were empty. Changed data was exercised
+only in mocks against disposable PostgreSQL. Verified four durable intents
+from initial issue and PR snapshots, an edited issue and a changed main SHA,
+zero synthetic delivery IDs, and zero directly authorized tasks.
+735 offline, 11 targeted database and worker tests, and 59 frontend tests
+passed locally. The frontend build passed. No remote test content was created.

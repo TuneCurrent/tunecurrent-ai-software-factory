@@ -1,4 +1,3 @@
-import asyncio
 import hmac
 import json
 import re
@@ -6,17 +5,11 @@ from hashlib import sha256
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import HTTPException
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from factory.database import lifespan
 from factory.integrations.github import REPO
-from factory.integrations.storage import protected
-
-app = FastAPI(openapi_url=None, lifespan=lifespan)
-slots = asyncio.Semaphore(4)
-PATH = "/api/webhooks/github"
 
 
 def positive(value: Any) -> int:
@@ -91,105 +84,64 @@ def parse(
 
 async def ingest(engine: AsyncEngine, delivery: UUID, data: dict[str, Any]) -> dict[str, str]:
     async with engine.begin() as db:
-        await db.execute(text("select pg_advisory_xact_lock(180002)"))
-        if not await db.scalar(
-            text("""select true from github_connection
-   where repository=:name and repo_id=:repo"""),
-            dict(name=REPO, repo=data["repo"]),
-        ):
-            raise HTTPException(403)
-        prior = (
-            await db.execute(
-                text("""select d.digest,i.semantic from github_deliveries d
-  join github_inbox i on i.id=d.event where d.id=:d"""),
-                dict(d=delivery),
-            )
-        ).first()
-        if prior and (prior.digest != data["digest"] or prior.semantic != data["semantic"]):
-            raise HTTPException(409)
-        event = await db.scalar(
-            text("""update github_inbox set duplicates=duplicates+1
-   where semantic=:semantic returning id"""),
-            data,
+        return await record(db, data, delivery)
+
+
+async def record(
+    db: AsyncConnection, data: dict[str, Any], delivery: UUID | None = None
+) -> dict[str, str]:
+    await db.execute(text("select pg_advisory_xact_lock(180002)"))
+    if not await db.scalar(
+        text("""select true from github_connection
+where repository=:name and repo_id=:repo"""),
+        dict(name=REPO, repo=data["repo"]),
+    ):
+        raise HTTPException(403)
+    if delivery is None:
+        existing = await db.scalar(
+            text("select id from github_inbox where semantic=:semantic"), data
         )
-        result = "duplicate"
-        if not event:
-            if (
-                await db.scalar(text("""select count(*) from github_outbox where phase!='done'"""))
-                >= 64
-            ):
-                raise HTTPException(503)
-            result = "accepted"
-            event = uuid4()
+        if existing:
+            return {"status": "duplicate", "event": str(existing)}
+    prior = (
+        await db.execute(
+            text("""select d.digest,i.semantic from github_deliveries d
+join github_inbox i on i.id=d.event where d.id=:d"""),
+            dict(d=delivery),
+        )
+    ).first()
+    if prior and (prior.digest != data["digest"] or prior.semantic != data["semantic"]):
+        raise HTTPException(409)
+    event = await db.scalar(
+        text("""update github_inbox set duplicates=duplicates+1
+where semantic=:semantic returning id"""),
+        data,
+    )
+    result = "duplicate"
+    if not event:
+        if (
+            await db.scalar(text("""select count(*) from github_outbox where phase!='done'"""))
+            >= 64
+        ):
+            raise HTTPException(503)
+        result = "accepted"
+        event = uuid4()
+        await db.execute(
+            text("""insert into github_inbox
+(id,semantic,kind,action,repo_id,sender,number,sha,synthetic,duplicates)
+values(:id,:semantic,:kind,:action,:repo,:sender,:num,:sha,:synthetic,0)"""),
+            dict(data, id=event),
+        )
+        if data["kind"] != "ping":
             await db.execute(
-                text("""insert into github_inbox
-   (id,semantic,kind,action,repo_id,sender,number,sha,synthetic,duplicates)
-   values(:id,:semantic,:kind,:action,:repo,:sender,:num,:sha,:synthetic,0)"""),
-                dict(data, id=event),
+                text("""insert into github_outbox(event,phase,attempt,due)
+ values(:id,'pending',0,now())"""),
+                dict(id=event),
             )
-            if data["kind"] != "ping":
-                await db.execute(
-                    text("""insert into github_outbox(event,phase,attempt,due)
-     values(:id,'pending',0,now())"""),
-                    dict(id=event),
-                )
-        if not prior:
-            await db.execute(
-                text("""insert into github_deliveries(id,event,digest)
-    values(:id,:event,:digest)"""),
-                dict(id=delivery, event=event, digest=data["digest"]),
-            )
-        return {"status": result, "event": str(event)}
-
-
-@app.post(PATH)
-async def receive(request: Request) -> dict[str, str]:
-    if slots.locked():
-        raise HTTPException(503)
-    try:
-        async with slots, asyncio.timeout(8):
-            h = request.headers
-            if (
-                "content-encoding" in h
-                or h.get("content-type", "").split(";")[0] != "application/json"
-            ):
-                raise HTTPException(415)
-
-            def header(k: str) -> str:
-                vals = h.getlist(k)
-                if len(vals) > 1:
-                    raise ValueError
-                return vals[0] if vals else ""
-
-            raw = bytearray()
-            async for part in request.stream():
-                if len(raw) + len(part) > 262144:
-                    raise HTTPException(413)
-                raw.extend(part)
-            hook = header("x-github-hook-id")
-            cfg = protected("github")
-            expected = cfg.get("FACTORY_GITHUB_HOOK_ID")
-            if hook and not re.fullmatch("[1-9][0-9]{0,18}", hook):
-                raise ValueError
-            if expected and expected.get_secret_value() != hook:
-                raise HTTPException(403)
-            secret = cfg["FACTORY_GITHUB_WEBHOOK_SECRET"].get_secret_value().encode()
-            token = cfg.get("FACTORY_GITHUB_TOKEN")
-            if token and hmac.compare_digest(secret, token.get_secret_value().encode()):
-                raise HTTPException(503)
-            data = parse(
-                bytes(raw), header("x-hub-signature-256"), secret, header("x-github-event"), hook
-            )
-            identifier = header("x-github-delivery")
-            delivery = UUID(identifier)
-            if str(delivery) != identifier or not delivery.int:
-                raise ValueError
-            if not data:
-                return {"status": "ignored"}
-            return await ingest(request.app.state.engine, delivery, data)
-    except HTTPException:
-        raise
-    except (ValueError, KeyError, TypeError, RecursionError):
-        raise HTTPException(400) from None
-    except Exception:
-        raise HTTPException(503) from None
+    if delivery is not None and not prior:
+        await db.execute(
+            text("""insert into github_deliveries(id,event,digest)
+values(:id,:event,:digest)"""),
+            dict(id=delivery, event=event, digest=data["digest"]),
+        )
+    return {"status": result, "event": str(event)}

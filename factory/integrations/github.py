@@ -33,7 +33,7 @@ class Repo(BaseModel):
     full_name: str
 
 
-def config() -> tuple[SecretStr, SecretStr]:
+def config() -> SecretStr:
     try:
         v = protected("github")
 
@@ -43,14 +43,14 @@ def config() -> tuple[SecretStr, SecretStr]:
         if get("API_URL") != URL or get("OWNER") + "/" + get("REPOSITORY") != REPO:
             raise Failure("policy")
         token = get("TOKEN")
-        secret = get("WEBHOOK_SECRET")
+        legacy = v.get("FACTORY_GITHUB_WEBHOOK_SECRET")
         if (
             not re.fullmatch("github_pat_[A-Za-z0-9_]{60,120}", token)
-            or len(secret) < 32
-            or token == secret
+            or legacy is not None
+            and token == legacy.get_secret_value()
         ):
             raise Failure("credentials")
-        return SecretStr(token), SecretStr(secret)
+        return SecretStr(token)
     except (OSError, KeyError, ValueError):
         raise Failure("credentials") from None
 
@@ -63,7 +63,7 @@ class Reader:
         self.disabled = False
 
     async def read(
-        self, repo: str, pin: int | None = None, actor: int | None = None
+        self, repo: str, pin: int | None = None, actor: int | None = None, *, poll: bool = False
     ) -> dict[str, Any]:
         if repo != REPO or self.disabled:
             raise Failure("policy")
@@ -115,12 +115,33 @@ class Reader:
                 project = Repo.model_validate(await get(root))
                 if project.full_name != REPO or pin and project.id != pin:
                     raise Failure("identity")
-                sha = (await get(root + "/commits?per_page=1"))[0]["sha"]
+                sha = (await get(root + "/commits?sha=main&per_page=1"))[0]["sha"]
                 if (
                     not re.fullmatch("[a-f0-9]{40}", sha)
                     or (await get(root + "/git/commits/" + sha))["sha"] != sha
                 ):
                     raise Failure("commit")
+                if poll:
+                    from factory.integrations.poll import observations
+
+                    records = []
+                    for kind in ("issues", "pulls"):
+                        for page in range(1, 7):
+                            query = (
+                                f"/{kind}?state=open&sort=updated&direction=desc"
+                                f"&per_page=20&page={page}"
+                            )
+                            items = await get(root + query)
+                            if (
+                                not isinstance(items, list)
+                                or len(items) > 20
+                                or (page == 6 and items)
+                            ):
+                                raise Failure("page_limit")
+                            records.extend(observations(project.id, kind, items))
+                            if len(items) < 20:
+                                break
+                    return dict(records=records, sha=sha, remaining=self.remaining)
                 counts = {}
                 for kind in ("issues", "pulls"):
                     items = await get(root + "/" + kind + "?per_page=3&state=all")
@@ -152,7 +173,7 @@ async def check(e: AsyncEngine) -> dict[str, Any]:
     async with e.connect() as db:
         row = (await db.execute(text("select * from github_connection"))).one_or_none()
     try:
-        reader = Reader(config()[0])
+        reader = Reader(config())
         try:
             await reader.read("unauthorized/example")
         except Failure:
@@ -170,7 +191,7 @@ async def check(e: AsyncEngine) -> dict[str, Any]:
   (id,repository,repo_id,account,actor,status,verified,remaining,sha,method)
   values(:id,:repository,:repo_id,:account,:actor,'connected',now(),:remaining,:sha,'fine_grained_pat')
   on conflict(repository) do update set status='connected',verified=now(),
-  remaining=excluded.remaining,sha=excluded.sha,account=excluded.account
+  remaining=excluded.remaining,account=excluded.account
   where github_connection.repo_id=excluded.repo_id and github_connection.actor=excluded.actor
   returning id"""),
             dict(info, id=uuid4()),

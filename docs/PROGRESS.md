@@ -159,3 +159,6 @@ pending external acceptance and fault testing. Day 23 remains unstarted.
 Day 22 recovery follow-up passed make check (734 offline) and all eight
 distributed cases. Five new cases bring the suite to 912 unique tests.
 GitHub-originated acceptance remains outstanding.
+
+Day 22 intake now uses outbound polling per ADR 0019. This supersedes the
+pending callback requirement. Live reads and isolated change detection passed.

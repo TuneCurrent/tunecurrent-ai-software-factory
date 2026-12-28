@@ -66,10 +66,11 @@ def test_configuration(case: str, monkeypatch: pytest.MonkeyPatch) -> None:
         lambda name: {"FACTORY_GITHUB_" + k: SecretStr(v) for k, v in values.items()},
     )
     if case == "rotation":
+        values.pop("WEBHOOK_SECRET")
         old = github.config()
         values["TOKEN"] = "github_pat_" + "c" * 80
         new = github.config()
-        assert old[0] != new[0] and old[1] == new[1] and token not in repr(old)
+        assert old != new and token not in repr(old)
     else:
         with pytest.raises(Failure):
             github.config()

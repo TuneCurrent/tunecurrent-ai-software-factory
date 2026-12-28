@@ -1,6 +1,6 @@
 # 30-day plan
 
-Days 1 through 13 are implemented locally. Day 11.1 verified the fixed synthetic suite in a dedicated ARM64 VM. Day 14 passed both live pricing controls and database restart verification. Day 15 added local advisory reviews and a verified read-only dashboard. Day 16 completed a live advisory workflow with in-memory checkpoints. Days 17–19 passed combined live recovery acceptance. Days 20–21 passed live storage and metadata checks. Day 22 awaits external webhook acceptance. Days 23 onward are proposed.
+Days 1 through 13 are implemented locally. Day 11.1 verified the fixed synthetic suite in a dedicated ARM64 VM. Day 14 passed both live pricing controls and database restart verification. Day 15 added local advisory reviews and a verified read-only dashboard. Day 16 completed a live advisory workflow with in-memory checkpoints. Days 17–19 passed combined live recovery acceptance. Days 20–21 passed live storage and metadata checks. Day 22 uses outbound polling with no callback. Days 23 onward are proposed.
 
 | Day | Deliverable |
 | --- | --- |
@@ -25,7 +25,7 @@ Days 1 through 13 are implemented locally. Day 11.1 verified the fixed synthetic
 | 19 | Test idempotency, cancellation and bounded retries |
 | 20 | Store redacted artifacts in Cloudflare R2 |
 | 21 | Authenticate GitHub integration with least privilege |
-| 22 | Ingest verified GitHub events and deduplicate tasks |
+| 22 | Poll GitHub and deduplicate review candidates |
 | 23 | Create draft pull requests with test evidence |
 | 24 | Enforce revision-specific human merge and deployment approvals |
 | 25 | Deploy approved builds to staging and test rollback |

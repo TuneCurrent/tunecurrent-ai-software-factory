@@ -54,7 +54,7 @@ export function Ledger({ page }: { page: string }) {
             : page === "candidates"
               ? "Task candidates"
               : page === "events"
-                ? "Verified deliveries"
+                ? "Repository observations"
                 : "Verified storage"}
         </h1>
       )}

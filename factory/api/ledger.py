@@ -17,10 +17,12 @@ e.size as bytes,e.workflow,o.retention,r.created as verified,e.epoch as attempts
 e.phase,'Cloudflare R2' as provider from artifact_objects o join artifact_references r
 using(object_key) join artifact_exports e on e.id=r.operation
 order by o.object_key,r.created desc""",
-    "github": """select status,method,account,actor,repository,repo_id,verified,remaining,sha
+    "github": """select status,method,account,actor,repository,repo_id,verified,remaining,
+sha as main_baseline
 from github_connection""",
     "events": """select i.kind,i.action,g.repository,i.created as received,i.synthetic,
-'verified' as signature,i.id as event,i.duplicates,coalesce(o.phase,'ping') as processing,
+case when i.action='observed' then 'GitHub poll' else 'Signed webhook' end as source,
+i.id as event,i.duplicates,coalesce(o.phase,'ping') as processing,
 c.id as candidate from github_inbox i join github_connection g using(repo_id)
 left join github_outbox o on i.id=o.event left join github_candidates c on c.event=i.id
 order by i.created desc""",

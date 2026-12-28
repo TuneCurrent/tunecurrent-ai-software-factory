@@ -29,8 +29,8 @@ and make frontend-build before future changes. Stop both disposable services.
 Read specs, security results and ADRs for Days 20–22. Preserve .factory/day20,
 the three backups, two objects, three references, pinned metadata account
 and candidate 4cc96cec-ff1e-4280-8e18-b59c7cef8605. The candidate is synthetic.
-Keep the read-only credential separate. Follow day-21 for rotation. Obtain
-callback approval and complete day-22 external acceptance before publication.
+Keep the read-only credential separate. Follow day-21 for rotation. Use
+ADR 0019 and the revised day-22 spec for outbound polling.
 
 ## Future Day 23 only
 
@@ -50,6 +50,7 @@ Stop for investigation on divergence. Never force, merge or deploy.
 ## Day 22 recovery follow-up
 
 Use matching maintenance publisher and worker versions per specs/day-22.md.
-Claim fencing and five recovery cases passed. The remaining external gate
-needs a separately approved HTTPS receiver, repository webhook and operator
-test event. Keep Day 23 on hold.
+Claim fencing and five recovery cases passed. The inbound receiver has been retired.
+Two live one-shot polls returned no new observations. The watcher is opt-in.
+Use make github-watch and the maintenance worker for continuous operation.
+Do not configure a callback. Day 23 remains on hold.
