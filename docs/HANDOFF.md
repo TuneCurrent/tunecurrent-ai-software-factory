@@ -46,3 +46,10 @@ operation keyed by repository ID, base, revision and patch digest. Derive a
 unique branch and draft marker from its UUID. After uncertain writes inspect
 the remote ref, expected commit tree and draft head/base/marker before retry.
 Stop for investigation on divergence. Never force, merge or deploy.
+
+## Day 22 recovery follow-up
+
+Use matching maintenance publisher and worker versions per specs/day-22.md.
+Claim fencing and five recovery cases passed. The remaining external gate
+needs a separately approved HTTPS receiver, repository webhook and operator
+test event. Keep Day 23 on hold.

@@ -14,12 +14,12 @@ from factory.workers.broker import app_for
 NAME = "factory.candidate"
 
 
-async def process(e: AsyncEngine, event: UUID) -> None:
+async def process(e: AsyncEngine, event: UUID, attempt: int) -> None:
     async with e.connect() as db:
         if not await db.scalar(
             text("""select true from github_outbox
-   where event=:id and phase='published'"""),
-            dict(id=event),
+   where event=:id and attempt=:attempt and phase='published' and due>clock_timestamp()"""),
+            dict(id=event, attempt=attempt),
         ):
             return
     try:
@@ -28,15 +28,15 @@ async def process(e: AsyncEngine, event: UUID) -> None:
         async with e.begin() as db:
             await db.execute(
                 text("""update github_outbox set phase='unavailable'
-   where event=:id and phase='published'"""),
-                dict(id=event),
+   where event=:id and attempt=:attempt and phase='published' and due>clock_timestamp()"""),
+                dict(id=event, attempt=attempt),
             )
         return
     async with e.begin() as db:
-        params = dict(id=event, r=info["repo_id"], c=uuid4())
+        params = dict(id=event, attempt=attempt, r=info["repo_id"], c=uuid4())
         if await db.scalar(
             text("""update github_outbox set phase='done'
-  where event=:id and phase='published' and exists
+  where event=:id and attempt=:attempt and phase='published' and due>clock_timestamp() and exists
   (select 1 from github_inbox where id=:id and repo_id=:r) returning event"""),
             params,
         ):
@@ -47,11 +47,11 @@ async def process(e: AsyncEngine, event: UUID) -> None:
             )
 
 
-async def run(app: Any, event: UUID | None = None) -> None:
+async def run(app: Any, event: UUID | None = None, attempt: int = 0) -> None:
     e = engine_for(Settings())
     try:
         if event:
-            await process(e, event)
+            await process(e, event, attempt)
             return
         async with e.begin() as db:
             row = (
@@ -59,11 +59,17 @@ async def run(app: Any, event: UUID | None = None) -> None:
                     text("""update github_outbox set phase='published',
     attempt=attempt+1,due=now()+interval '60 seconds' where event=(
     select event from github_outbox where phase!='done' and attempt<3 and due<=now()
-    order by created limit 1 for update skip locked) returning event""")
+    order by created limit 1 for update skip locked) returning event, attempt""")
                 )
             ).first()
         if row:
-            app.send_task(NAME, args=[str(row.event)], queue="factory.maintenance", retry=False)
+            app.send_task(
+                NAME,
+                args=[str(row.event), row.attempt],
+                task_id=str(row.event),
+                queue="factory.maintenance",
+                retry=False,
+            )
             print("published", row.event)
     finally:
         await e.dispose()
@@ -72,8 +78,9 @@ async def run(app: Any, event: UUID | None = None) -> None:
 def main() -> None:
     app = app_for(False)
 
-    def candidate(event: str) -> None:
-        asyncio.run(run(app, UUID(event)))
+    def candidate(event: str, attempt: int) -> None:
+        if type(attempt) is int and 1 <= attempt <= 3:
+            asyncio.run(run(app, UUID(event), attempt))
 
     app.task(name=NAME, shared=False)(candidate)
     if sys.argv[1] == "worker":

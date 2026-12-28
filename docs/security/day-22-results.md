@@ -24,3 +24,13 @@ Screenshots are local at .factory/day22/{artifacts,github,events,candidates}-{wi
 Still pending GitHub callback and real redelivery. Dedicated broker loss,
 worker kill and credential revocation during event processing need further
 fault testing. No claim of full external acceptance.
+
+## Recovery follow-up
+
+Five additional distributed regressions passed with disposable PostgreSQL,
+Redis and real solo Celery processes. Tests removed only the identified
+test message to simulate queue loss, exited the worker during verification,
+simulated revoked credentials, and exercised both late success and late
+failure after another claim. Every case produced one pending candidate
+on attempt two. GitHub was mocked. No token was actually revoked or broker
+daemon killed. This covers the outstanding local failure cases above.

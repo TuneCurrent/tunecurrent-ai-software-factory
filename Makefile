@@ -147,7 +147,7 @@ outbox-publisher:
 distributed-live:
 	$(BIN)/python -m scripts.distributed start
 distributed-test:
-	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_distributed.py
+	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_distributed.py tests/test_event_recovery.py
 
 .PHONY: reliability-test
 reliability-test:

@@ -32,3 +32,14 @@ synthetic test as evidence of a GitHub-originated delivery.
 See [event schemas](https://docs.github.com/en/webhooks/webhook-events-and-payloads).
 Only issues opened/edited/reopened, PR opened/synchronize and nondeleted
 main pushes are eligible. Ping is receipt-only. Do not trust titles or text.
+
+### Worker upgrade and recovery
+
+Stop old maintenance publishers and workers together before upgrading.
+Each message now carries the event UUID and a bounded attempt number.
+Old one-argument messages cannot authorize processing. Reclaim due rows
+using the publisher after 60 seconds, respecting the three-attempt cap.
+During repository verification, a worker can lose its claim. Both success
+and failure writes require a matching unexpired published attempt.
+Run make distributed-test with db-test and queue-test running. The test
+advances deadlines only in a UUID-named disposable database.
