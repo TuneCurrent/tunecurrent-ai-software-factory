@@ -182,3 +182,9 @@ Day 23 pinned pytest control reproduced both new failures and passed all
 12 module cases on the proposed fix. Direct controls passed 8/8. Factory
 make check passed 753 offline tests with 122 skipped. Dedicated sandbox
 empty after verification. Music checkout unchanged.
+
+Day 23 operator-only music publication implementation is local. See ADR 0020,
+specs/day-23.md and security/day-23-results.md. The patched default music
+suite passed 58 with 24 skips. Factory checks passed 763 offline Python,
+100 database, eight distributed, 14 reliability and 59 frontend cases.
+Ruff, strict mypy and the frontend build passed. No live publication or push.

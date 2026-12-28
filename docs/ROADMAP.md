@@ -1,6 +1,6 @@
 # 30-day plan
 
-Days 1 through 13 are implemented locally. Day 11.1 verified the fixed synthetic suite in a dedicated ARM64 VM. Day 14 passed both live pricing controls and database restart verification. Day 15 added local advisory reviews and a verified read-only dashboard. Day 16 completed a live advisory workflow with in-memory checkpoints. Days 17–19 passed combined live recovery acceptance. Days 20–21 passed live storage and metadata checks. Day 22 uses outbound polling with no callback. Day 23 draft preparation is in progress. Days 24 onward are proposed.
+Days 1 through 13 are implemented locally. Day 11.1 verified the fixed synthetic suite in a dedicated ARM64 VM. Day 14 passed both live pricing controls and database restart verification. Day 15 added local advisory reviews and a verified read-only dashboard. Day 16 completed a live advisory workflow with in-memory checkpoints. Days 17–19 passed combined live recovery acceptance. Days 20–21 passed live storage and metadata checks. Day 22 uses outbound polling with no callback. Day 23 draft publication is implemented locally and awaits live acceptance. Days 24 onward are proposed.
 
 | Day | Deliverable |
 | --- | --- |

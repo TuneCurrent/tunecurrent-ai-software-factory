@@ -327,3 +327,9 @@ and [outbound GitHub polling](docs/specs/day-22.md). Run make artifact-test
 github-test offline. Use make github-poll for one snapshot or make github-watch with the maintenance worker for continuous polling. External checks are explicit. The dashboard
 exposes verified summaries, events and pending suggestions. No public receiver
 is configured by this implementation.
+
+## Draft publication
+
+See [the Day 23 runbook](docs/specs/day-23.md) for the read-only inspection
+command, exact evidence requirements and separately authorized live steps.
+The factory does not publish during startup, polling or tests.

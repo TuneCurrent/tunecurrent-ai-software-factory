@@ -19,7 +19,7 @@ PREFIX = "factory/v1/"
 LIMIT = 1048576
 
 
-def protected(name: Literal["r2", "github"]) -> dict[str, SecretStr]:
+def protected(name: Literal["r2", "github", "publication"]) -> dict[str, SecretStr]:
     if os.path.islink(".factory") or os.stat(".factory").st_mode & 0o022:
         raise PermissionError
     with os.fdopen(

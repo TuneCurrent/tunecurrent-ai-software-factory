@@ -1,4 +1,4 @@
-"""Explicit operator-only exports of two pinned sources."""
+"""Explicit operator-only exports of pinned sources."""
 
 import asyncio
 import os
@@ -44,12 +44,29 @@ async def source(db: AsyncSession, fixture: bool) -> Summary:
     return Summary(source=R, digest=r.digest(), kind="review", outcome="review_only")
 
 
-async def export(s: Sessions, c: Any, op: UUID, fixture: bool = False, crash: bool = False) -> None:
+async def export(
+    s: Sessions,
+    c: Any,
+    op: UUID,
+    fixture: bool = False,
+    crash: bool = False,
+    *,
+    music_review: bool = False,
+) -> None:
+    from factory.integrations.music import EXPORT, REFERENCE, SUMMARY, files
+
+    music = op == EXPORT
+    if music and not music_review:
+        raise Conflict
+    if music:
+        if fixture or crash:
+            raise Conflict
+        files()
     async with s.begin() as db:
-        a = await source(db, fixture)
+        a = SUMMARY if music else await source(db, fixture)
         args = dict(
             id=op,
-            w=None if fixture else W,
+            w=None if fixture or music else W,
             src=a.source,
             d=a.digest,
             k=a.key(),
@@ -106,7 +123,9 @@ async def export(s: Sessions, c: Any, op: UUID, fixture: bool = False, crash: bo
         ):
             raise Conflict
         if phase == "committed":
-            params = dict(args, h=sha256(a.data()).hexdigest(), b=BUCKET, r=uuid4())
+            params = dict(
+                args, h=sha256(a.data()).hexdigest(), b=BUCKET, r=REFERENCE if music else uuid4()
+            )
             await db.execute(
                 text("""insert into artifact_objects(object_key,sha256,bucket,media,retention)
    values(:k,:h,:b,'application/json','operator_hold') on conflict do nothing"""),

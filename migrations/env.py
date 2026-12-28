@@ -12,6 +12,7 @@ from factory.models import (  # noqa: F401
     github,
     patches,
     plans,
+    publications,
     reliability,
     reviews,
     sources,

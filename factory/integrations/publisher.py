@@ -1,0 +1,196 @@
+"""Single reviewed draft. No ref updates, merges, arbitrary repositories or retries."""
+
+import json
+import re
+from collections.abc import Awaitable, Callable
+from datetime import datetime
+from hashlib import sha1
+from typing import Any
+
+import httpx
+from pydantic import SecretStr
+
+from factory.integrations.github import REPO, URL, config
+from factory.integrations.music import BODY, EXPECTED_COMMIT, PARENT_TREE, RID, TREE, files
+from factory.integrations.publication import Blocked
+from factory.integrations.storage import protected
+from scripts.music_validation import BASE
+
+BRANCH = str(BODY["head"])
+REF = "heads/" + BRANCH
+OWNER = REPO.split("/")[0]
+ROOT = "/repos/" + REPO
+MESSAGE = "Accept mixed-case ASCII audio MIME types"
+AUTHOR = {
+    "name": "TuneCurrent Factory",
+    "email": "factory@tunecurrent.invalid",
+    "date": "2026-12-28T23:38:20Z",
+}
+STAMP = int(datetime.fromisoformat(AUTHOR["date"]).timestamp())
+IDENT = f"{AUTHOR['name']} <{AUTHOR['email']}> {STAMP} +0000"
+RAW = f"tree {TREE}\nparent {BASE}\nauthor {IDENT}\ncommitter {IDENT}\n\n{MESSAGE}\n".encode()
+COMMIT = sha1(f"commit {len(RAW)}\0".encode() + RAW, usedforsecurity=False).hexdigest()
+STAGES = ("tree", "commit", "branch", "draft")
+type Guard = Callable[[str], Awaitable[None]]
+
+
+def credential() -> SecretStr:
+    token = protected("publication")["FACTORY_GITHUB_PUBLICATION_TOKEN"]
+    if (
+        not re.fullmatch("github_pat_[A-Za-z0-9_]{60,120}", token.get_secret_value())
+        or token == config()
+    ):
+        raise Blocked("publication_credential")
+    return token
+
+
+class Publisher:
+    def __init__(self, token: SecretStr, transport: httpx.AsyncBaseTransport | None = None):
+        self.token = token
+        self.transport = transport
+
+    async def publish(self, guard: Guard, resume: str) -> int:
+        if COMMIT != EXPECTED_COMMIT:
+            raise Blocked("commit_changed")
+        content = files()
+        if resume not in ("reserved", *STAGES):
+            raise Blocked("phase")
+        headers = {
+            "Authorization": "Bearer " + self.token.get_secret_value(),
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Accept-Encoding": "identity",
+        }
+        async with httpx.AsyncClient(
+            headers=headers,
+            transport=self.transport,
+            trust_env=False,
+            timeout=8,
+            follow_redirects=False,
+        ) as c:
+
+            async def request(
+                path: str, body: dict[str, Any] | None = None, missing: bool = False
+            ) -> Any:
+                async with c.stream(
+                    "GET" if body is None else "POST", URL + ROOT + path, json=body
+                ) as r:
+                    if missing and r.status_code == 404:
+                        return None
+                    if (
+                        r.status_code != (200 if body is None else 201)
+                        or r.headers.get("content-encoding", "identity") != "identity"
+                        or 'rel="next"' in r.headers.get("link", "")
+                    ):
+                        raise Blocked("remote_uncertain")
+                    data = bytearray()
+                    async for part in r.aiter_bytes(16384):
+                        data.extend(part)
+                        if len(data) > 1048576:
+                            raise Blocked("oversized")
+                    return json.loads(data)
+
+            async def current() -> None:
+                repo = await request("")
+                if (
+                    repo["id"] != RID
+                    or repo["full_name"] != REPO
+                    or repo["default_branch"] != "main"
+                ):
+                    raise Blocked("identity")
+                if (await request("/git/ref/heads/main"))["object"]["sha"] != BASE:
+                    raise Blocked("base_changed")
+
+            async def create(stage: str, path: str, body: dict[str, Any]) -> None:
+                await current()
+                await guard(stage)
+                result = await request(path, body)
+                if stage == "tree" and result.get("sha") != TREE:
+                    raise Blocked("tree")
+                if stage == "commit" and result.get("sha") != COMMIT:
+                    raise Blocked("commit")
+                if stage == "branch" and result.get("ref") != "refs/" + REF:
+                    raise Blocked("branch_conflict")
+
+            await current()
+            if (await request("/git/commits/" + BASE))["tree"]["sha"] != PARENT_TREE:
+                raise Blocked("parent_tree")
+            refpath = "/git/ref/" + REF
+            ref = await request(refpath, missing=True)
+            if ref is not None and (
+                ref["object"]["sha"] != COMMIT or resume not in ("branch", "draft")
+            ):
+                raise Blocked("branch_conflict")
+            if ref is None:
+                if resume in ("branch", "draft"):
+                    raise Blocked("branch_uncertain")
+                if not await request("/git/trees/" + TREE, missing=True):
+                    if resume == "commit":
+                        raise Blocked("tree_uncertain")
+                    await create(
+                        "tree",
+                        "/git/trees",
+                        dict(
+                            base_tree=PARENT_TREE,
+                            tree=[
+                                dict(path=k, mode="100644", type="blob", content=v)
+                                for k, v in content.items()
+                            ],
+                        ),
+                    )
+                if (await request("/git/trees/" + TREE))["sha"] != TREE:
+                    raise Blocked("tree")
+                if not await request("/git/commits/" + COMMIT, missing=True):
+                    await create(
+                        "commit",
+                        "/git/commits",
+                        dict(
+                            message=MESSAGE + "\n",
+                            tree=TREE,
+                            parents=[BASE],
+                            author=AUTHOR,
+                            committer=AUTHOR,
+                        ),
+                    )
+            commit = await request("/git/commits/" + COMMIT)
+            if (
+                commit["sha"] != COMMIT
+                or commit["tree"]["sha"] != TREE
+                or [p["sha"] for p in commit["parents"]] != [BASE]
+            ):
+                raise Blocked("commit")
+            if ref is None:
+                await create("branch", "/git/refs", dict(ref="refs/" + REF, sha=COMMIT))
+
+            async def check_ref() -> None:
+                r = await request(refpath)
+                if r["ref"] != "refs/" + REF or r["object"]["sha"] != COMMIT:
+                    raise Blocked("branch_conflict")
+
+            await check_ref()
+            query = f"/pulls?state=all&head={OWNER}:{BRANCH}&per_page=2"
+            pulls = await request(query)
+            if pulls == [] and resume != "draft":
+                await check_ref()
+                await create("draft", "/pulls", BODY)
+                pulls = await request(query)
+            if not isinstance(pulls, list) or len(pulls) != 1:
+                raise Blocked("draft_uncertain")
+            pr = pulls[0]
+            if (
+                pr["draft"] is not True
+                or pr["state"] != "open"
+                or pr["title"] != BODY["title"]
+                or pr["body"] != BODY["body"]
+                or pr["base"]["ref"] != "main"
+                or pr["base"]["sha"] != BASE
+                or pr["head"]["ref"] != BRANCH
+                or pr["head"]["sha"] != COMMIT
+                or any(pr[k]["repo"]["id"] != RID for k in ("head", "base"))
+                or type(pr["number"]) is not int
+                or pr["number"] < 1
+            ):
+                raise Blocked("draft_conflict")
+            await current()
+            await check_ref()
+            return int(pr["number"])

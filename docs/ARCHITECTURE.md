@@ -223,3 +223,11 @@ Redis carries event UUIDs. The local dashboard reads paginated /api/ledger
 routes with no-store protection. Only committed references can request
 verified redacted content. ADR 0019 replaces webhook ingress with outbound polling. Historical receipts remain available.
 No credentials are needed by ordinary CI or probes.
+
+## Day 23 local publication path
+
+The local operator CLI implements ADR 0020. A publication is a separate
+operation with a fixed content binding and five bounded lease epochs.
+Each attempt must verify the private R2 representation and current main
+head. Only the publisher uses the separate write credential. No background
+process or API can approve or initiate publication. See specs/day-23.md.

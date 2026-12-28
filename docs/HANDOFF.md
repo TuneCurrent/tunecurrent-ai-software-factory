@@ -34,7 +34,7 @@ ADR 0019 and the revised day-22 spec for outbound polling.
 
 ## Day 23 in progress
 
-Before any publication, revalidate immutable patch
+Historical denial control only. Never publish pricing patch
 85d666e3-a782-472d-abda-01ce01331830, base SHA, current task revision,
 verified test evidence, advisory review and R2 reference against the same
 approved repository. The pricing fixture and music metadata repository are
@@ -55,20 +55,18 @@ Two live one-shot polls returned no new observations. The watcher is opt-in.
 Use make github-watch and the maintenance worker for continuous operation.
 Do not configure a callback. See specs/day-23.md for the read-only preflight and remaining work.
 
-Use make draft-check for the current music repository rehearsal. Keep the
-pricing workflow as a rejection case only. For real evidence obtain an
-explicit source grant with exact paths and commit, a repository-specific
-test definition and a reviewed patch against that same commit. See day-23.
+## Day 23 music publication handoff
 
-Day 23 local control now exists. Use only the formatted private patch
-.factory/day23/6edb837c2dc68db4b5986ec43ed4f3c719be58889fd7cb348b905814b8c7e04d.patch
-with harness SHA-256 2c920a7fa541c31c4d6274ec823c7945eb967a2439c6442c6fc6dcb616eddb1b.
-The earlier formatting iteration is obsolete. The target checkout is unchanged.
-See specs/day-23.md. Keep these controls separate from pricing and simulated
-evidence. Before publication obtain a matching durable task, review and
-artifact binding, fresh base check, and explicit branch and PR authorization.
+Read ADR 0020, specs/day-23.md and security/day-23-results.md. Preserve
+.factory/day23 including 0013.dump, the 6edb837c patch, the 00a31337
+receipt, application.py, the isolated index and review.json. The music
+checkout and its main branch remain unchanged. No pricing records or webhook
+candidates are involved. The reviewed operation is
+59353c87-b2f2-5674-b6d8-7a4638b127f4. Run .venv/bin/python -m scripts.publish
+inspect to verify inputs. The CLI is restricted to the exact music revision.
 
-Local paired pytest receipt in .factory/day23
-00a31337f92e9db74c5104426eeb7d54b29798b85e7b646e33c382ca2cad22fa.json.
-Only the validator module ran with fixed settings. Do not use this unsigned
-report as a publication grant or as full application test evidence.
+Pending approvals cover development schema migration, factory push, R2
+export and music draft publication. Follow the runbook only after the
+respective approval. The separate publication PAT was absent. Never substitute
+developer credentials for the music publisher. Check remote CI against the
+pushed factory SHA. Read back the exact draft state before reporting success.

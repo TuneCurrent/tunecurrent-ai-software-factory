@@ -31,16 +31,51 @@ patch digest. It determines the branch and marker. Offline reconciliation
 checks a single open draft against the expected commit, tree, parent, main
 base, branch, marker and repository. Ambiguity requires investigation.
 
-## Remaining work before live use
+## Publication runbook
 
-Support matching authorized repository evidence. Recheck the remote repository
-and main head, private object bytes and exact reviewed patch. Reserve a durable
-operation under a unique key with epoch, cancellation and approval checks.
-Bind an explicit operator decision to the full evidence set and target.
-Use a separate selected-repository publication token only after authorization.
-Implement bounded GitHub writes and read-back reconciliation, including
-partial ref creation and ambiguous results. Test process loss and stale owners.
-Never force, merge or deploy. No publication transport is enabled today.
+See ADR 0020 and security/day-23-results.md. Live actions require separate
+operator authorization. Inspect the exact local files and decision first.
+
+```sh
+.venv/bin/python -m scripts.publish inspect
+```
+
+Compare repository ID, base, local review, patch, receipt, proposed draft
+and SHA-256 binding. This inspect command requires the sibling checkout and
+protected .factory/day23 files. It does not contact GitHub or R2.
+Recheck make draft-check. Stop on any mismatch. Do not replace the review
+or advance the pinned base to make an old proposal pass.
+
+After approval for migration, back up the current database and run make
+db-migrate and make db-check with DOCKER_CONTEXT=desktop-linux. Preserve
+all earlier backups and compare original table contents. Revision 0014
+adds draft_publications. Use the protected R2 configuration from Day 20.
+After explicit R2 approval, use the inspected binding for the export.
+After separate branch and draft approval, use the publication command.
+Never automate consent by piping the inspect output into these commands.
+
+```sh
+.venv/bin/python -m scripts.publish export --approve "$REVIEWED_BINDING"
+.venv/bin/python -m scripts.publish publish --approve "$REVIEWED_BINDING"
+```
+
+Store FACTORY_GITHUB_PUBLICATION_TOKEN in an owner-only 0600
+.factory/publication.env. Use a separate expiring fine-grained PAT for only
+TuneCurrent/tunecurrent-ai-music-feedback with Contents and Pull requests
+read/write and Metadata read. Obtain organization approval. Never use the
+polling credential, log headers or paste credentials into chat. Revoke the
+publication credential when no longer required.
+
+The 252-byte R2 representation contains only the review identity, digest
+and fixed policy fields. Publication requires matching committed metadata
+and verified R2 bytes. Recovery after an uncertain export uses the same
+export operation after its lease expires. A committed export needs no retry.
+For GitHub, inspect draft_publications before resuming. After expiry the
+same approved command can reclaim an incomplete attempt and reconcile
+the exact commit, branch and PR. Up to five 180-second claims are possible.
+Stop at investigate, cancelled or complete. For an active publication use
+the cancel action with the reviewed binding. Always check GitHub for any
+already-dispatched effects. No automatic remote cleanup or force push.
 
 ## Music repository validation control
 
@@ -58,7 +93,7 @@ come from an allowlisted, checksum-pinned Python archive built locally.
 A changed runner requires separate inspection before updating its pin.
 The guest checks the exact regression IDs, collection counts and agreement
 with direct probes. The suites overlap. Do not sum them as unique coverage.
-Application initialization, storage and other test modules remain untested.
+The separate application run is documented in security/day-23-results.md.
 The JSON receipt records both controls and artifact hashes. Its filename
 is its SHA-256. This is a local record without a trusted signature.
 The private unified diff stays under .factory/day23. This is local control
