@@ -32,9 +32,9 @@ and candidate 4cc96cec-ff1e-4280-8e18-b59c7cef8605. The candidate is synthetic.
 Keep the read-only credential separate. Follow day-21 for rotation. Use
 ADR 0019 and the revised day-22 spec for outbound polling.
 
-## Future Day 23 only
+## Day 23 in progress
 
-Do not start without explicit authorization. Revalidate immutable patch
+Before any publication, revalidate immutable patch
 85d666e3-a782-472d-abda-01ce01331830, base SHA, current task revision,
 verified test evidence, advisory review and R2 reference against the same
 approved repository. The pricing fixture and music metadata repository are
@@ -53,4 +53,4 @@ Use matching maintenance publisher and worker versions per specs/day-22.md.
 Claim fencing and five recovery cases passed. The inbound receiver has been retired.
 Two live one-shot polls returned no new observations. The watcher is opt-in.
 Use make github-watch and the maintenance worker for continuous operation.
-Do not configure a callback. Day 23 remains on hold.
+Do not configure a callback. See specs/day-23.md for the read-only preflight and remaining work.

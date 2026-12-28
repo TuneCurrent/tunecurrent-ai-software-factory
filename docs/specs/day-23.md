@@ -1,0 +1,33 @@
+# Day 23 — Draft pull requests
+
+## Read-only preflight implemented
+
+Run from the checkout with development PostgreSQL available.
+
+```sh
+.venv/bin/python -m scripts.draft 81ab14dd-1d38-4f96-b864-b9aaf133e31d 31a5124b-a426-439f-95dd-35a519a756b2
+```
+
+The current fixture must exit with repository_mismatch. Its reviewed patch
+belongs to example/pricing. The polling pin belongs to a different repository.
+A repeatable read transaction checks the terminal workflow, selected patch,
+task revision, reconstructed review, witnessed controls and committed R2
+metadata. The CLI neither downloads the object nor refreshes GitHub state.
+Only the synthetic pricing evidence adapter is available. Matching draft
+rendering is tested offline. The preview never grants publication authority.
+
+The operation UUID binds numeric repository ID, base SHA, revision UUID and
+patch digest. It determines the branch and marker. Offline reconciliation
+checks a single open draft against the expected commit, tree, parent, main
+base, branch, marker and repository. Ambiguity requires investigation.
+
+## Remaining work before live use
+
+Support matching authorized repository evidence. Recheck the remote repository
+and main head, private object bytes and exact reviewed patch. Reserve a durable
+operation under a unique key with epoch, cancellation and approval checks.
+Bind an explicit operator decision to the full evidence set and target.
+Use a separate selected-repository publication token only after authorization.
+Implement bounded GitHub writes and read-back reconciliation, including
+partial ref creation and ambiguous results. Test process loss and stale owners.
+Never force, merge or deploy. No publication transport is enabled today.

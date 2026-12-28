@@ -162,3 +162,8 @@ GitHub-originated acceptance remains outstanding.
 
 Day 22 intake now uses outbound polling per ADR 0019. This supersedes the
 pending callback requirement. Live reads and isolated change detection passed.
+
+Day 23 started with read-only publication preflight, draft rendering and
+offline reconciliation. Real pricing evidence correctly failed repository
+matching. make check passed with 746 offline tests including 11 new cases.
+No remote write, publication credential, migration or generated change.
