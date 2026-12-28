@@ -117,7 +117,7 @@ def test_storage(upgrade: bool) -> None:
                     await service.transition(attempt.id, State.running)
             async with engine.begin() as conn:
                 await conn.run_sync(migrate, "head")
-                assert await conn.scalar(text("SELECT version_num FROM alembic_version")) == "0011"
+                assert await conn.scalar(text("SELECT version_num FROM alembic_version")) == "0012"
                 assert (
                     await conn.scalar(
                         text("SELECT extversion FROM pg_extension WHERE extname='vector'")

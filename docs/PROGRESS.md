@@ -149,3 +149,5 @@ delivery and service restarts preserved the completed checkpoint and exactly
 one recorded inference. Human review remains mandatory.
 
 Day 20 storage acceptance is recorded in docs/security/day-20-results.md.
+
+Day 21 read acceptance passed. See docs/security/day-21-results.md.

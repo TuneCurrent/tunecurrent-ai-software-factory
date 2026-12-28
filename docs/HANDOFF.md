@@ -39,3 +39,5 @@ references, define retention and obtain deletion approval separately. Never
 expose private source, raw prompts or credentials. No storage work has begun.
 
 Revision 0011 is applied. Preserve .factory/day20 and the two verified R2 objects.
+
+0012 pins the metadata repository. Follow docs/specs/day-21.md for rotation.

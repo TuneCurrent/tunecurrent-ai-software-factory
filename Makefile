@@ -160,3 +160,9 @@ artifact-test:
 	$(BIN)/python -m pytest -q tests/test_artifacts.py
 artifact-live:
 	$(BIN)/python -m scripts.artifacts review
+
+.PHONY: github-check github-test
+github-check:
+	$(BIN)/python -m factory.integrations.github
+github-test:
+	$(BIN)/python -m pytest -q tests/test_github.py
