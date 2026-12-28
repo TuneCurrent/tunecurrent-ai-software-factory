@@ -188,3 +188,7 @@ specs/day-23.md and security/day-23-results.md. The patched default music
 suite passed 58 with 24 skips. Factory checks passed 763 offline Python,
 100 database, eight distributed, 14 reliability and 59 frontend cases.
 Ruff, strict mypy and the frontend build passed. No live publication or push.
+
+Development is at 0014 with the reviewed R2 reference verified. Day 23
+publication supports explicit existing-PAT selection. See security/day-23-results.md.
+Confirm actual draft creation on GitHub independently of factory CI.

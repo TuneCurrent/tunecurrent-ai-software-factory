@@ -62,9 +62,17 @@ Never automate consent by piping the inspect output into these commands.
 Store FACTORY_GITHUB_PUBLICATION_TOKEN in an owner-only 0600
 .factory/publication.env. Use a separate expiring fine-grained PAT for only
 TuneCurrent/tunecurrent-ai-music-feedback with Contents and Pull requests
-read/write and Metadata read. Obtain organization approval. Never use the
-polling credential, log headers or paste credentials into chat. Revoke the
-publication credential when no longer required.
+read/write and Metadata read. Obtain organization approval. Never log
+headers or paste credentials into chat. Revoke dedicated publication
+credentials when no longer required.
+
+An operator may explicitly authorize the existing fine-grained PAT for this
+exact publication. Add --use-existing-pat only to the publish command in
+that case. There is no automatic fallback. The poller remains GET-only,
+but a shared credential with write permissions increases exposure. A 422
+on an empty request does not establish write access. On a 403 check the
+named permission, organization approval and repository policy. Do not grant
+wider access automatically. Recheck remote state before reclaiming a lease.
 
 The 252-byte R2 representation contains only the review identity, digest
 and fixed policy fields. Publication requires matching committed metadata

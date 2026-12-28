@@ -6,7 +6,7 @@ all baseline records, the historical report and paused Day 17 workflow
 60d9f82a-20e9-4f85-94fa-c9bc1a7d47b4. Never resume that workflow for this
 acceptance. Keep .factory/db.env, workflow.key, redis.conf and protected
 archives including .factory/combined/pre.dump and 0009.dump. Development is
-now at 0013. Use DOCKER_CONTEXT=desktop-linux for database and Redis. Preserve
+now at 0014. Use DOCKER_CONTEXT=desktop-linux for database and Redis. Preserve
 the named volume, Colima pin and both kind clusters. No additional permits
 or sandbox executions. No new model downloads.
 
@@ -40,7 +40,7 @@ verified test evidence, advisory review and R2 reference against the same
 approved repository. The pricing fixture and music metadata repository are
 different and must never be joined for publication. Verify ownership epoch
 and cancellation at every durable write. Obtain separate approval for each
-publication and a separate selected-repository PAT with Contents and Pull
+publication and a selected-repository PAT with Contents and Pull
 requests write. Keep ingestion read-only. Reserve an idempotent publication
 operation keyed by repository ID, base, revision and patch digest. Derive a
 unique branch and draft marker from its UUID. After uncertain writes inspect
@@ -65,8 +65,9 @@ candidates are involved. The reviewed operation is
 59353c87-b2f2-5674-b6d8-7a4638b127f4. Run .venv/bin/python -m scripts.publish
 inspect to verify inputs. The CLI is restricted to the exact music revision.
 
-Pending approvals cover development schema migration, factory push, R2
-export and music draft publication. Follow the runbook only after the
-respective approval. The separate publication PAT was absent. Never substitute
-developer credentials for the music publisher. Check remote CI against the
-pushed factory SHA. Read back the exact draft state before reporting success.
+Day 23 migration and R2 export completed. Backup .factory/day23/live/0013.dump.
+Do not export again. The operator opted into --use-existing-pat for the
+reviewed draft. Never substitute the developer push identity. Inspect
+draft_publications and read back GitHub before taking any recovery action.
+Use only the exact reviewed binding. Stop on permission denial or divergence.
+Never merge or deploy. Check Actions against the factory push.

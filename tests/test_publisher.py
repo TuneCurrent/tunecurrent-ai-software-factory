@@ -19,7 +19,7 @@ from scripts.music_validation import BASE
 
 
 @pytest.mark.parametrize(
-    "lost", ["none", "tree", "commit", "branch", "draft", "diverged", "cancel"]
+    "lost", ["none", "tree", "commit", "branch", "draft", "diverged", "cancel", "denied", "gateway"]
 )
 def test_recovery(lost: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(api, "files", lambda: {"test.py": "example"})
@@ -42,6 +42,10 @@ def test_recovery(lost: str, monkeypatch: pytest.MonkeyPatch) -> None:
                     tree="/git/trees", commit="/git/commits", branch="/git/refs", draft="/pulls"
                 )[phase]
             )
+            if lost == "gateway":
+                return httpx.Response(502)
+            if lost == "denied":
+                return httpx.Response(403, json={"message": "private"})
             writes.append(phase)
             if phase == "draft":
                 assert json.loads(r.content)["draft"] is True
@@ -85,6 +89,15 @@ def test_recovery(lost: str, monkeypatch: pytest.MonkeyPatch) -> None:
         return httpx.Response(404 if result is None else 200, json=result)
 
     remote = api.Publisher(SecretStr("test"), httpx.MockTransport(handle))
+    if lost == "gateway":
+        with pytest.raises(Blocked, match="remote_uncertain_post_502"):
+            asyncio.run(remote.publish(guard, phase))
+        return
+    if lost == "denied":
+        with pytest.raises(Blocked, match="forbidden_403_contents_write"):
+            asyncio.run(remote.publish(guard, phase))
+        assert not writes
+        return
     if lost in api.STAGES:
         with pytest.raises(httpx.ReadTimeout):
             asyncio.run(remote.publish(guard, phase))
@@ -165,3 +178,12 @@ def test_commit_identity() -> None:
         .strip()
         == api.COMMIT
     )
+
+
+def test_existing_pat_explicit_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    token = SecretStr("fixture")
+    monkeypatch.setattr(api, "config", lambda: token)
+    monkeypatch.setattr(api, "protected", lambda _: {})
+    with pytest.raises(KeyError):
+        api.credential()
+    assert api.credential(use_existing=True) is token

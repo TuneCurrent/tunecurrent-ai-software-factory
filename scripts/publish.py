@@ -106,7 +106,9 @@ async def advance(
             raise Blocked("lost_claim")
 
 
-async def operate(e: AsyncEngine, action: str, approval: str) -> None:
+async def operate(
+    e: AsyncEngine, action: str, approval: str, *, use_existing: bool = False
+) -> None:
     if action != "cancel":
         files()
     if action == "inspect":
@@ -143,7 +145,7 @@ async def operate(e: AsyncEngine, action: str, approval: str) -> None:
         return
     if action != "publish" or not verify(storage, SUMMARY):
         raise Blocked("storage")
-    remote = Publisher(credential())
+    remote = Publisher(credential(use_existing=use_existing))
     epoch, phase = await reserve(e)
 
     async def guard(stage: str) -> None:
@@ -157,7 +159,14 @@ async def operate(e: AsyncEngine, action: str, approval: str) -> None:
             await advance(e, epoch, phase, "complete", number)
             print("Verified draft", number)
     except Blocked as exc:
-        if str(exc) not in ("remote_uncertain", "lost_claim"):
+        if not str(exc).startswith("remote_uncertain") and str(exc) not in (
+            "lost_claim",
+            "forbidden_403_contents_write",
+            "forbidden_403_pull_requests_write",
+            "remote_rejected_401",
+            "remote_rejected_403",
+            "rate_limited",
+        ):
             await advance(e, epoch, phase, "investigate")
         raise
 
@@ -166,10 +175,13 @@ async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["inspect", "export", "publish", "cancel"])
     parser.add_argument("--approve", default="")
+    parser.add_argument("--use-existing-pat", action="store_true")
     args = parser.parse_args()
+    if args.use_existing_pat and args.action != "publish":
+        parser.error("--use-existing-pat requires publish")
     e = engine_for(Settings())
     try:
-        await operate(e, args.action, args.approve)
+        await operate(e, args.action, args.approve, use_existing=args.use_existing_pat)
     finally:
         await e.dispose()
 

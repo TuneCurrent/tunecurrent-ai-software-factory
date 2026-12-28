@@ -28,7 +28,17 @@ Remote PR, R2 export and remote factory CI remain unverified.
 
 Factory regression totals after separating overlapping tests were 763
 offline Python, 100 PostgreSQL, eight distributed, 14 reliability and 59
-frontend. No development schema change was made. The temporary dependency
+frontend. The rehearsal itself did not change development. The temporary dependency
 image was removed and the pinned sandbox preflight still passes. The local
 application harness needs the dependency image rebuilt before a rerun.
 The owner-only review.json records the proposed draft and inspected binding.
+
+## Live migration and R2 acceptance
+
+Applied 0014 after a fresh backup. All 35 original table fingerprints matched.
+Verified the 252-byte conditional R2 creation by read-back and inventory.
+Object SHA-256 acd98d869099d2baa24e35804eb0787f5de46cbb5a5c312e70b82adb4c55d7aa.
+Reference 0f1e3713-542c-5074-9b19-78567ae13de7. The first publication attempt
+stopped at tree creation. Independent GET checks found no expected tree,
+commit, ref or PR. No automatic permission changes. Added explicit credential
+selection and sanitized status diagnostics. Local make check passed 766 tests.

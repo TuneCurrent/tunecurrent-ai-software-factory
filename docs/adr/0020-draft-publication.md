@@ -1,10 +1,10 @@
 # Explicit single-patch publication
 
-Keep the polling identity read-only. A separate CLI accepts one operator-reviewed
+Keep the polling client GET-only. A separate CLI accepts one operator-reviewed
 music patch, never an arbitrary repository, URL, ref, command or file. The
 binding digest identifies the decision and must be confirmed by the operator.
 It is public metadata, not authentication. The local operator account and
-separate protected credential are trusted. There is no worker or HTTP trigger.
+protected credential are trusted. There is no worker or HTTP trigger.
 
 The GitHub adapter uses [Git trees](https://docs.github.com/en/rest/git/trees),
 [commit objects](https://docs.github.com/en/rest/git/commits),
@@ -26,3 +26,8 @@ GitHub may advance main concurrently. Revalidate before merge in a separate proc
 This milestone uses an operator-scoped revision UUID and engineering review,
 independent of the pricing workflow. Neither the polling candidate nor the
 pricing workflow grants permission. No automatic merge, deploy or ref update.
+
+The default publication PAT is distinct. An explicit per-invocation flag
+allows reusing the configured PAT with operator approval. This choice does
+not persist and adds no write endpoints to polling. The operator accepts
+the increased impact of disclosure when sharing a write-capable PAT.

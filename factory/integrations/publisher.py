@@ -34,7 +34,9 @@ STAGES = ("tree", "commit", "branch", "draft")
 type Guard = Callable[[str], Awaitable[None]]
 
 
-def credential() -> SecretStr:
+def credential(*, use_existing: bool = False) -> SecretStr:
+    if use_existing:
+        return config()
     token = protected("publication")["FACTORY_GITHUB_PUBLICATION_TOKEN"]
     if (
         not re.fullmatch("github_pat_[A-Za-z0-9_]{60,120}", token.get_secret_value())
@@ -77,12 +79,25 @@ class Publisher:
                 ) as r:
                     if missing and r.status_code == 404:
                         return None
-                    if (
-                        r.status_code != (200 if body is None else 201)
-                        or r.headers.get("content-encoding", "identity") != "identity"
-                        or 'rel="next"' in r.headers.get("link", "")
-                    ):
-                        raise Blocked("remote_uncertain")
+                    if r.status_code in (401, 403, 422, 429):
+                        if (
+                            r.status_code == 429
+                            or "retry-after" in r.headers
+                            or r.headers.get("x-ratelimit-remaining") == "0"
+                        ):
+                            raise Blocked("rate_limited")
+                        if r.status_code == 403 and body is not None:
+                            scope = "pull_requests" if path == "/pulls" else "contents"
+                            raise Blocked(f"forbidden_403_{scope}_write")
+                        raise Blocked(f"remote_rejected_{r.status_code}")
+                    if r.status_code != (200 if body is None else 201):
+                        method = "get" if body is None else "post"
+                        code = r.status_code
+                        raise Blocked(f"remote_uncertain_{method}_{code}")
+                    if r.headers.get(
+                        "content-encoding", "identity"
+                    ) != "identity" or 'rel="next"' in r.headers.get("link", ""):
+                        raise Blocked("remote_uncertain_encoding_or_pagination")
                     data = bytearray()
                     async for part in r.aiter_bytes(16384):
                         data.extend(part)

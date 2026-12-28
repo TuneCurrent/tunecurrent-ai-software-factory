@@ -229,5 +229,5 @@ No credentials are needed by ordinary CI or probes.
 The local operator CLI implements ADR 0020. A publication is a separate
 operation with a fixed content binding and five bounded lease epochs.
 Each attempt must verify the private R2 representation and current main
-head. Only the publisher uses the separate write credential. No background
+head. The publisher defaults to a separate PAT with explicit per-command reuse available. No background
 process or API can approve or initiate publication. See specs/day-23.md.
