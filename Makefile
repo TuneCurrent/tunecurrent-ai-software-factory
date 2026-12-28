@@ -152,3 +152,11 @@ distributed-test:
 .PHONY: reliability-test
 reliability-test:
 	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_reliability.py -k "test_reliability and not test_backoff and not test_untrusted"
+
+.PHONY: r2-check artifact-test artifact-live
+r2-check:
+	$(BIN)/python -m scripts.artifacts inventory
+artifact-test:
+	$(BIN)/python -m pytest -q tests/test_artifacts.py
+artifact-live:
+	$(BIN)/python -m scripts.artifacts review

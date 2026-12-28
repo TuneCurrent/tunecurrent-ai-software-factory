@@ -147,3 +147,5 @@ mock inference. The live run used the same delivery path.
 recovered one committed Qwen4 review after an actual worker exit. Duplicate
 delivery and service restarts preserved the completed checkpoint and exactly
 one recorded inference. Human review remains mandatory.
+
+Day 20 storage acceptance is recorded in docs/security/day-20-results.md.

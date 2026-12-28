@@ -37,3 +37,5 @@ by reading object metadata and content before any bounded retry. Cancellation
 must preserve committed evidence. Inventory orphaned objects against committed
 references, define retention and obtain deletion approval separately. Never
 expose private source, raw prompts or credentials. No storage work has begun.
+
+Revision 0011 is applied. Preserve .factory/day20 and the two verified R2 objects.

@@ -6,6 +6,7 @@ from sqlalchemy import Connection
 from factory.config.settings import Settings
 from factory.database import engine_for
 from factory.models import (  # noqa: F401
+    artifacts,
     dispatch,  # noqa: F401
     patches,
     plans,
