@@ -151,3 +151,7 @@ one recorded inference. Human review remains mandatory.
 Day 20 storage acceptance is recorded in docs/security/day-20-results.md.
 
 Day 21 read acceptance passed. See docs/security/day-21-results.md.
+
+Day 22 local signed ingestion, worker processing, service restarts and
+dashboard checks passed. See security/day-22-results.md for 907 checks,
+pending external acceptance and fault testing. Day 23 remains unstarted.

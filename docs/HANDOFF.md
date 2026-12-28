@@ -1,4 +1,4 @@
-# Combined Days 17–19
+# Combined Days 17–22
 
 Read AGENTS.md, README, ADRs 0013–0015, specs and security results for
 Days 17–19. Inspect status, history, origin and CI before changes. Preserve
@@ -6,7 +6,7 @@ all baseline records, the historical report and paused Day 17 workflow
 60d9f82a-20e9-4f85-94fa-c9bc1a7d47b4. Never resume that workflow for this
 acceptance. Keep .factory/db.env, workflow.key, redis.conf and protected
 archives including .factory/combined/pre.dump and 0009.dump. Development is
-at 0010. Use DOCKER_CONTEXT=desktop-linux for database and Redis. Preserve
+now at 0013. Use DOCKER_CONTEXT=desktop-linux for database and Redis. Preserve
 the named volume, Colima pin and both kind clusters. No additional permits
 or sandbox executions. No new model downloads.
 
@@ -24,20 +24,25 @@ Human review is mandatory. The dashboard is read-only. Run make check,
 the three isolated database and worker test targets, make frontend-check
 and make frontend-build before future changes. Stop both disposable services.
 
-## Future Day 20 — Cloudflare R2 only
+## Current boundary
 
-Start from the committed workflow operation, immutable artifact ID and
-canonical digest. Add a separately authorized, least-privilege R2 client
-scoped to the allowed prefix. Define a redacted, versioned byte representation
-and content-addressed keys. Reserve upload identity and intent transactionally.
-Workers must acquire ownership, recheck cancellation and fence metadata
-writes. Use conditional creation and verify the stored object size and digest
-before finalizing the PostgreSQL reference. Reconcile uncertain upload results
-by reading object metadata and content before any bounded retry. Cancellation
-must preserve committed evidence. Inventory orphaned objects against committed
-references, define retention and obtain deletion approval separately. Never
-expose private source, raw prompts or credentials. No storage work has begun.
+Read specs, security results and ADRs for Days 20–22. Preserve .factory/day20,
+the three backups, two objects, three references, pinned metadata account
+and candidate 4cc96cec-ff1e-4280-8e18-b59c7cef8605. The candidate is synthetic.
+Keep the read-only credential separate. Follow day-21 for rotation. Obtain
+callback approval and complete day-22 external acceptance before publication.
 
-Revision 0011 is applied. Preserve .factory/day20 and the two verified R2 objects.
+## Future Day 23 only
 
-0012 pins the metadata repository. Follow docs/specs/day-21.md for rotation.
+Do not start without explicit authorization. Revalidate immutable patch
+85d666e3-a782-472d-abda-01ce01331830, base SHA, current task revision,
+verified test evidence, advisory review and R2 reference against the same
+approved repository. The pricing fixture and music metadata repository are
+different and must never be joined for publication. Verify ownership epoch
+and cancellation at every durable write. Obtain separate approval for each
+publication and a separate selected-repository PAT with Contents and Pull
+requests write. Keep ingestion read-only. Reserve an idempotent publication
+operation keyed by repository ID, base, revision and patch digest. Derive a
+unique branch and draft marker from its UUID. After uncertain writes inspect
+the remote ref, expected commit tree and draft head/base/marker before retry.
+Stop for investigation on divergence. Never force, merge or deploy.

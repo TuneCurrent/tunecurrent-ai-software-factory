@@ -214,3 +214,12 @@ define the delivery contract. All factory processes share the local database.
 A signed PostgreSQL intent precedes every broker publication. A worker must
 independently acquire a lease and validate current evidence. Queue credentials
 remain in private configuration. Service observations are read-only.
+
+## Integration boundary at 0013
+
+See ADRs 0016–0018. PostgreSQL owns export leases and references, repository
+pins, delivery receipts, processing intent and human review candidates.
+Redis carries event UUIDs. The local dashboard reads paginated /api/ledger
+routes with no-store protection. Only committed references can request
+verified redacted content. Webhook ingress runs separately on loopback.
+No credentials are needed by ordinary CI or probes.

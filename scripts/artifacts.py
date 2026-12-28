@@ -134,11 +134,15 @@ async def inventory(s: Sessions, c: Any) -> None:
             for r in (
                 await db.execute(
                     text("""
-  select e.object_key,e.representation,r.id from artifact_exports e
-  left join artifact_references r on r.operation=e.id order by r.id nulls first limit 101""")
+  select distinct on (e.object_key) e.object_key,e.representation,r.id from artifact_exports e
+  left join artifact_references r on r.operation=e.id
+  order by e.object_key,r.id nulls last limit 101""")
                 )
             )
         )
+    if len(known) > 100:
+        print("partial inventory - metadata limit")
+        return
     page = c.list_objects_v2(Bucket=BUCKET, Prefix=PREFIX, MaxKeys=100)
     for item in page["Contents"] if "Contents" in page else []:
         k = item["Key"]

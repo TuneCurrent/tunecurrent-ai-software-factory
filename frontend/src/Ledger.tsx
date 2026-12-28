@@ -1,0 +1,104 @@
+import { useEffect, useState } from "react";
+type Row = Record<string, string>;
+function Inspect({ id }: { id: string }) {
+  const [result, set] = useState("");
+  async function verify() {
+    try {
+      const r = await fetch("/api/ledger/artifacts/" + id, {
+        cache: "no-store",
+      });
+      set(
+        r.ok
+          ? JSON.stringify(await r.json(), null, 2)
+          : r.status === 412
+            ? "Integrity check failed"
+            : "Storage unavailable",
+      );
+    } catch {
+      set("Storage unavailable");
+    }
+  }
+  return (
+    <>
+      <button onClick={verify}>Verify and inspect</button>
+      <pre role="status">{result}</pre>
+    </>
+  );
+}
+export function Ledger({ page }: { page: string }) {
+  const [rows, set] = useState<Row[] | null>();
+  const [offset, move] = useState(0);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/ledger/" + page + "?offset=" + offset, { cache: "no-store" })
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        const data = await r.json();
+        if (active) set(Array.isArray(data) ? data : null);
+      })
+      .catch(() => {
+        if (active) set(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [page, offset]);
+  return (
+    <section className="ledger">
+      {page === "metrics" ? (
+        <h2>Integration activity</h2>
+      ) : (
+        <h1>
+          {page === "github"
+            ? "GitHub access"
+            : page === "candidates"
+              ? "Task candidates"
+              : page === "events"
+                ? "Verified deliveries"
+                : "Verified storage"}
+        </h1>
+      )}
+      {page === "github" && (
+        <p>
+          Personal access token · Operator rotation required · Expiry unknown.
+          Intended read-only scope. Successful checks cover account, repository,
+          commit, issues and pull requests. Reads cannot prove full permissions
+          or grant execution.
+        </p>
+      )}
+      {page === "candidates" && (
+        <p>
+          Untrusted source content · Human review required before conversion.
+          Execution is disabled.
+        </p>
+      )}
+      {!rows ? (
+        <p role="status">
+          {rows === null ? "Database unavailable" : "Loading…"}
+        </p>
+      ) : !rows.length ? (
+        <p>No records</p>
+      ) : (
+        rows.map((row, i) => (
+          <article key={i}>
+            <dl>
+              {Object.entries(row).map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k.replaceAll("_", " ")}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {row.reference && <Inspect id={row.reference} />}
+          </article>
+        ))
+      )}
+      {offset > 0 && (
+        <button onClick={() => move(offset - 25)}>Previous</button>
+      )}
+      {rows?.length === 25 && (
+        <button onClick={() => move(offset + 25)}>Next</button>
+      )}
+    </section>
+  );
+}

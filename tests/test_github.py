@@ -38,3 +38,38 @@ def test_scope(status: int) -> None:
             asyncio.run(reader.read(REPO))
         assert len(calls) == 1
         assert reader.disabled == (status == 401)
+
+
+@pytest.mark.parametrize("case", ["missing", "classic", "endpoint", "rotation", "shared"])
+def test_configuration(case: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from factory.integrations import github
+
+    token = "github_pat_" + "a" * 80
+    values = {
+        "TOKEN": token,
+        "API_URL": URL,
+        "OWNER": REPO.split("/")[0],
+        "REPOSITORY": REPO.split("/")[1],
+        "WEBHOOK_SECRET": "b" * 48,
+    }
+    if case == "missing":
+        values.pop("TOKEN")
+    if case == "classic":
+        values["TOKEN"] = "ghp_fixture"
+    if case == "endpoint":
+        values["API_URL"] = "http://localhost"
+    if case == "shared":
+        values["WEBHOOK_SECRET"] = token
+    monkeypatch.setattr(
+        github,
+        "protected",
+        lambda name: {"FACTORY_GITHUB_" + k: SecretStr(v) for k, v in values.items()},
+    )
+    if case == "rotation":
+        old = github.config()
+        values["TOKEN"] = "github_pat_" + "c" * 80
+        new = github.config()
+        assert old[0] != new[0] and old[1] == new[1] and token not in repr(old)
+    else:
+        with pytest.raises(Failure):
+            github.config()

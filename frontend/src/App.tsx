@@ -1,3 +1,4 @@
+import { Ledger } from "./Ledger";
 import { DurableWorkflows } from "./DurableWorkflows";
 import { WorkflowReport } from "./WorkflowReport";
 import { Reviews } from "./Reviews";
@@ -56,6 +57,10 @@ const pages = [
   ["Agents", "/agents", Bot],
   ["Repositories", "/repositories", GitFork],
   ["Workflows", "/workflows", Workflow],
+  ["Artifacts", "/artifacts", Box],
+  ["GitHub", "/github", GitBranch],
+  ["Events", "/events", Activity],
+  ["Candidates", "/candidates", CircleDot],
   ["Settings", "/settings", Settings],
 ] as const;
 function Sidebar({ close }: { close?: () => void }) {
@@ -132,7 +137,14 @@ export default function App() {
             Software Factory <ChevronRight />
           </span>
           {title}
-          {pathname.startsWith("/reviews") || pathname === "/workflows" ? (
+          {pathname.startsWith("/reviews") ||
+          [
+            "/workflows",
+            "/artifacts",
+            "/github",
+            "/events",
+            "/candidates",
+          ].includes(pathname) ? (
             <span className="demo">Read only</span>
           ) : (
             <span className="demo">
@@ -152,6 +164,13 @@ export default function App() {
         </header>
         <main id="content" tabIndex={-1}>
           <Routes>
+            {["artifacts", "github", "events", "candidates"].map((page) => (
+              <Route
+                key={page}
+                path={"/" + page}
+                element={<Ledger key={page} page={page} />}
+              />
+            ))}
             <Route path="/reviews/:id?" element={<Reviews key={pathname} />} />
             <Route path="/" element={<Overview />} />
             <Route path="/jobs" element={<Jobs />} />
@@ -605,10 +624,15 @@ function Distribution() {
 }
 function Overview() {
   const health = useHealth();
+  const [expanded, show] = useState(false);
   return (
     <>
       <h1>Factory overview</h1>
       <SystemHealth health={health} />
+      <details onToggle={(e) => show(e.currentTarget.open)}>
+        <summary>Live integration metrics</summary>
+        {expanded && <Ledger page="metrics" />}
+      </details>
       <h2 className="mb-3">Engineering activity · Demo data</h2>
       <Metrics />
       <div className="panels">

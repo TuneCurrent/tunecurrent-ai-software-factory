@@ -80,7 +80,7 @@ db-test-up: db-init
 db-test-stop:
 	$(COMPOSE) stop db-test
 db-test:
-	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_postgres.py tests/test_vector_db.py tests/test_tasks_db.py tests/test_plans_db.py tests/test_patch_db.py tests/test_execution_db.py tests/test_review_db.py tests/test_workflow_db.py tests/test_durable_db.py
+	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q tests/test_postgres.py tests/test_vector_db.py tests/test_tasks_db.py tests/test_plans_db.py tests/test_patch_db.py tests/test_execution_db.py tests/test_review_db.py tests/test_workflow_db.py tests/test_durable_db.py tests/test_ledger_db.py
 
 .PHONY: retrieval-demo
 retrieval-demo:
@@ -166,3 +166,11 @@ github-check:
 	$(BIN)/python -m factory.integrations.github
 github-test:
 	$(BIN)/python -m pytest -q tests/test_github.py
+
+.PHONY: webhook-test webhook-ingress webhook-live
+webhook-test:
+	$(BIN)/python -m pytest -q tests/test_events.py
+webhook-ingress:
+	$(BIN)/uvicorn factory.integrations.events:app --host 127.0.0.1 --port 18222 --no-access-log
+webhook-live:
+	$(BIN)/python -m scripts.webhook_live

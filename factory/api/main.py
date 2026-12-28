@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Response
 
 from factory.api.jobs import router
+from factory.api.ledger import router as ledger_router
 from factory.api.model_status import ModelStatus, inspect_model
 from factory.api.reviews import router as reviews_router
 from factory.api.tasks import router as tasks_router
@@ -14,6 +15,7 @@ app.include_router(router)
 app.include_router(tasks_router)
 app.include_router(reviews_router)
 app.include_router(workflow_router)
+app.include_router(ledger_router)
 
 
 @app.get("/healthz")

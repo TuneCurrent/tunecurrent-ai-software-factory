@@ -774,3 +774,49 @@ li:not(:last-child):after {
     padding: 6px;
   }
 }
+.ledger {
+  margin-block: 24px;
+  overflow-wrap: anywhere;
+}
+.ledger h1,
+.ledger h2 {
+  font-size: 20px;
+  font-weight: 650;
+  margin-bottom: 12px;
+}
+.ledger p,
+.ledger dt {
+  color: var(--sub);
+}
+.ledger article {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  margin-block: 12px;
+}
+.ledger dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  gap: 20px;
+}
+.ledger dt {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+.ledger dd {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.ledger button {
+  color: var(--accent);
+  margin-top: 16px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.ledger pre {
+  white-space: pre-wrap;
+}

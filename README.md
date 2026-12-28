@@ -319,3 +319,11 @@ operator starts workers explicitly. The dashboard has no dispatch controls.
 PostgreSQL is required for live inference admission. Never reset a blocked
 reservation based on lease expiry. The three acceptance gates and one
 permitted local review are specific to the synthetic pricing task.
+
+## Private integrations
+
+See [artifact operations](docs/specs/day-20.md), [read-only GitHub setup](docs/specs/day-21.md)
+and [loopback event acceptance](docs/specs/day-22.md). Run make artifact-test
+github-test webhook-test offline. External checks are explicit. The dashboard
+exposes verified summaries, events and pending suggestions. No public receiver
+is configured by this implementation.
