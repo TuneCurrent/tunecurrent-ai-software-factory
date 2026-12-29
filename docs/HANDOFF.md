@@ -1,4 +1,18 @@
-# Current handoff · Days 24–26
+# Day 30 operator handoff
+
+Read AGENTS.md, [acceptance](ACCEPTANCE.md), [operations](OPERATIONS.md)
+and the security results for Days 27–30. Current revision 0016. Keep the
+protected .factory/day27/0015.dump and sent markers. No further inference,
+historical workflow progression, permits, repository publication or real
+release is authorized. Do not repeat the already-merged PR 1 operation.
+Preserve rollout-demo, the paused workflow and unrelated file 0.
+The temporary acceptance-30 deployment has zero replicas. Both disposable
+compose test services are stopped. Use make readiness-report for local checks.
+Reopen loopback forwards as needed. Verify both CI jobs against origin/main.
+The outstanding planning acceptance mismatch is recorded as failed in R2.
+Follow-up requires new scope. Earlier entries are historical.
+
+## Historical handoff · Days 24–26
 
 Read the three specs and security results first. The authoritative state is
 0015 and the workloads remain running. The older Day 23 draft status below

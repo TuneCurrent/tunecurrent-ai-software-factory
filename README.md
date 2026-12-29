@@ -6,6 +6,14 @@ See [runtime commands](docs/specs/day-26.md), [release gates](docs/specs/day-24.
 and [verified results](docs/security/day-26-results.md). The synthetic rollback
 does not authorize application releases.
 
+## Day 30 status
+
+Start with [operations](docs/OPERATIONS.md), [acceptance](docs/ACCEPTANCE.md),
+[evaluation results](docs/security/day-28-results.md), [benchmarks](docs/PERFORMANCE.md)
+and [recovery](docs/DISASTER-RECOVERY.md). The factory is for local development.
+Real deployment remains gated. Run make evaluate and make benchmark offline.
+Live generation requires separate authorization and resource checks.
+
 ## Run locally
 
 Install Python 3.12 and Make. From the repository root run

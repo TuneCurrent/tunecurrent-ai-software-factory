@@ -43,3 +43,39 @@ def test_panels() -> None:
     for board in dashboards().values():
         for panel in json.loads(board)["panels"]:
             assert panel["targets"][0]["expr"] and panel["fieldConfig"]["defaults"]["unit"]
+
+
+def test_export_queue_sheds_load() -> None:
+    from collections.abc import Sequence
+    from threading import Event
+
+    from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor, SpanExporter, SpanExportResult
+
+    started = Event()
+    release = Event()
+    seen: list[str] = []
+
+    class Blocked(SpanExporter):
+        def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
+            started.set()
+            release.wait(5)
+            seen.extend(s.name for s in spans)
+            return SpanExportResult.FAILURE
+
+    provider = TracerProvider()
+    provider.add_span_processor(
+        BatchSpanProcessor(
+            Blocked(), max_queue_size=4, max_export_batch_size=1, schedule_delay_millis=10
+        )
+    )
+    tracer = provider.get_tracer("offline")
+    try:
+        tracer.start_span("first").end()
+        assert started.wait(2)
+        for _ in range(100):
+            tracer.start_span("work").end()
+    finally:
+        release.set()
+        provider.shutdown()
+    assert 1 <= len(seen) <= 5

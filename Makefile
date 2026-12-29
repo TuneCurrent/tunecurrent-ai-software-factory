@@ -223,3 +223,9 @@ benchmark:
 	$(BIN)/python -m scripts.benchmark
 benchmark-live:
 	$(BIN)/python -m scripts.benchmark --live
+
+.PHONY: acceptance recovery-acceptance readiness-report
+acceptance:
+	FACTORY_INTEGRATION=1 $(BIN)/python -m pytest -q -s tests/test_distributed.py::test_workers tests/test_release.py::test_gate
+recovery-acceptance: workflow-recovery-test reliability-test
+readiness-report: factory-k8s-verify factory-kind-test staging-verify timeline-verify

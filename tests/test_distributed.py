@@ -3,6 +3,7 @@
 import asyncio
 import os
 import sys
+import time
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -16,6 +17,7 @@ from test_workflow_db import simulated
 
 from factory.config.settings import Settings
 from factory.llm.client import OllamaClient
+from factory.operations import QUERY, TIMELINE, record
 from factory.patching.service import Sessions, Trace, generate
 from factory.patching.synthetic import fixture, specification
 from factory.workers.broker import QUEUE, app_for, credential
@@ -101,23 +103,50 @@ def test_workers(tmp_path: Path) -> None:
             async with e.begin() as conn:
                 await conn.run_sync(migrate, "head")
             s = async_sessionmaker(e)
+            tick = time.monotonic()
             t, a, b = await prepare(s, tmp_path)
+            print("fixture", t.workflow_id, "prepare_s", time.monotonic() - tick)
             key = bytes.fromhex(credential(True))
             app = app_for(True)
             workers = []
             try:
+                tick = time.monotonic()
                 workers.append(await worker(str(e.url.database)))
+                print("startup_s", time.monotonic() - tick)
                 cmd = None
                 for i in range(4):
+                    tick = time.monotonic()
                     async with s.begin() as db:
                         msg = await submit(db, t, key, cmd)
                         assert await submit(db, t, key, cmd) == msg
+                    print("submit_s", i, time.monotonic() - tick)
+                    tick = time.monotonic()
                     assert await publish(s, app, key)
                     await until(
                         s, "SELECT count(*) FROM workflow_deliveries WHERE outcome='done'", i + 1
                     )
                     async with s.begin() as db:
+                        print("publish_to_checkpoint_observed_s", i, time.monotonic() - tick)
+                        tick = time.monotonic()
                         item = await detail(db, t.workflow_id)
+                        print("detail_recovery_s", i, time.monotonic() - tick)
+                        rows = (
+                            await db.execute(text(TIMELINE), dict(w=t.workflow_id, off=0))
+                        ).all()
+                        assert rows and rows == sorted(rows, key=lambda r: r.observed)
+                        if i == 0:
+                            pending = dict((await db.execute(text(QUERY))).tuples().all())
+                            assert pending["review_pending"]
+                            for active in (True, True, False):
+                                await record(db, "synthetic", active)
+                            assert await db.scalar(
+                                text("""select occurrences=2 and
+                             resolved is not null from operational_alerts
+                             where signal='synthetic'""")
+                            )
+                            assert item.status == "waiting_for_plan_review"
+                        if i == 3:
+                            print("acceptance", t.workflow_id, item.status, item.latest)
                         v = item.summary
                         assert v and item.lease == "released"
                         if i == 3:

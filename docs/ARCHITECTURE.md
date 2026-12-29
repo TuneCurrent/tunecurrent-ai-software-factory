@@ -314,3 +314,86 @@ flowchart LR
  TraceID --> JSON
  TraceID --> Jaeger
 ```
+
+## Operational data at 0016
+
+### Factory
+```mermaid
+flowchart LR
+ Dashboard --> FastAPI --> PostgreSQL
+ Publisher --> Redis --> Celery --> PostgreSQL
+ Celery --> Coordinator --> NativeOllama
+ Poller --> GitHub
+ HostOperator --> R2
+ Prometheus --> FastAPI
+ Prometheus --> Celery
+ Grafana --> Prometheus
+ FastAPI --> Collector --> Jaeger
+```
+
+### Workflow lifecycle
+```mermaid
+flowchart LR
+ Task --> Plan --> ReviewGate --> Proposal --> PatchGate --> EvidenceGate --> AdvisoryReview
+ ReviewGate --> Paused
+ PatchGate --> Paused
+ EvidenceGate --> Paused
+```
+
+### Workflow timeline
+```mermaid
+flowchart LR
+ TaskDecision --> Revision
+ Revision --> Workflow
+ Workflow --> Events
+ Workflow --> Operations
+ Workflow --> Deliveries
+ Events --> OrderedPage
+ Operations --> OrderedPage
+ Deliveries --> OrderedPage
+```
+
+### Incident lifecycle
+```mermaid
+stateDiagram-v2
+ [*] --> Observed
+ Observed --> Observed: deduplicate
+ Observed --> Acknowledged: host operator
+ Observed --> Resolved: clear
+ Acknowledged --> Resolved: clear
+ Resolved --> Observed: recurrence
+```
+
+### Evaluation
+```mermaid
+flowchart LR
+ Fixture --> Mock --> Score
+ Fixture --> Guard --> LocalModel --> Score
+ Score --> Report --> SanitizedDigest
+ SanitizedDigest --> R2
+```
+
+### Inference coordination
+```mermaid
+flowchart LR
+ Client --> AdvisoryLock --> Reservation --> Generation
+ Generation --> Done
+ Generation --> Ambiguous --> Investigation
+```
+
+### Recovery
+```mermaid
+flowchart LR
+ Intent --> Outbox --> Delivery --> Lease --> Checkpoint
+ Redelivery --> Fence --> Checkpoint
+ Fence --> RejectDuplicate
+```
+
+### Backup
+```mermaid
+flowchart LR
+ Inventory --> Dump --> DisposableRestore --> Compare --> Rehearse --> Verify
+ FreshDatabase --> Rehearse
+```
+
+Release, rollback, metrics and tracing diagrams are in the preceding section.
