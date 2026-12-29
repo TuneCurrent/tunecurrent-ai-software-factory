@@ -1,6 +1,6 @@
 # Known limitations
 
-- The live planning case missed its exact acceptance criterion. Its original
+- The v2 planning-only check passed once. The v1 case missed its exact acceptance criterion. Its original
   text was intentionally discarded. The narrow coding and review cases do
   not prove arbitrary repository competence.
 - The acceptance workflow used simulated evidence, fixture decisions and

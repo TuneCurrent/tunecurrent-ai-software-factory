@@ -27,3 +27,19 @@ cover planning, editing, review and passing and failing evidence. Missing
 fields, invalid evidence, extra authority and acceptance mutations must fail.
 A wrong validator decision in either direction blocks the suite. Do not
 compare totals directly to the 60-case v1 suite. No new live run was made.
+
+## Day 31 live follow-up
+
+One cold planning-only request on 5b1c0d9 passed the exact v2 contract.
+PostgreSQL report 759ec015-e27f-42d1-89ff-c8da476fb8a9 used a separate
+configuration and suite pricing-eval-v2-plan-only. Reservation
+6592d7dc-89f4-48cb-84c0-b12f4fb70e92 finished done. The original v1
+report remains blocked. No coding or review case was repeated.
+
+Native qwen4:latest, digest
+8669a5d169d3bcf633bb3b7fa6e2cfde3ec41d81468e213e4a1738958d256d91,
+ran on GPU with context 2048, output cap 180 and temperature zero.
+Wall 14.902 s, load 9.833 s, 108 prompt tokens in 3.689 s and 66 output
+tokens in 1.327 s (49.73 tokens/s). Free percentage fell from 87 to 27,
+swap used rose from 7180.12 to 9639.56 MiB and pressure stayed at 1.
+One successful fixture does not establish repeatability or the cause of v1.

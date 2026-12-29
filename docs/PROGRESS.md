@@ -232,3 +232,9 @@ Local scoped acceptance passed with 1066 unique tests. Live planning mismatch re
 
 Pricing v2 passed 112 offline cases. Ruff, strict mypy and 938 offline
 tests passed, 128 skipped. Live planning remains unverified for v2.
+
+## Day 31 live verification
+
+The v2 planning-only case passed 1/1. PostgreSQL readback confirmed both
+versions and the completed reservation. Offline evaluation passed 112/112
+and make check passed 938 tests with 128 skipped. See [results](EVALUATIONS.md).

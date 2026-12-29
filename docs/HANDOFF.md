@@ -135,3 +135,10 @@ See [pricing v2](EVALUATIONS.md). Keep the failed v1 report, R2 reference
 and existing sent markers. No live call or deployment was made. A future
 authorized planning-only check needs its own bounded run identity and
 resource preflight. Do not clear prior markers or replay the batch.
+
+## Day 31 verification
+
+The separately authorized planning-only check passed once. See
+[evidence](EVALUATIONS.md). Preserve .factory/day31/sent-plan, both reports
+and the original sent markers. The one-call authorization is spent.
+No further generation or release decision is implied.
