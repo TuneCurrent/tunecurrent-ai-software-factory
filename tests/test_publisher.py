@@ -19,7 +19,21 @@ from scripts.music_validation import BASE
 
 
 @pytest.mark.parametrize(
-    "lost", ["none", "tree", "commit", "branch", "draft", "diverged", "cancel", "denied", "gateway"]
+    "lost",
+    [
+        "none",
+        "tree",
+        "commit",
+        "branch",
+        "draft",
+        "diverged",
+        "cancel",
+        "denied",
+        "gateway",
+        "dangling",
+        "wrong_blob",
+        "truncated",
+    ],
 )
 def test_recovery(lost: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(api, "files", lambda: {"test.py": "example"})
@@ -53,12 +67,19 @@ def test_recovery(lost: str, monkeypatch: pytest.MonkeyPatch) -> None:
                 raise httpx.ReadTimeout("lost")
             return httpx.Response(
                 201,
-                json=dict(sha=music.TREE if phase == "tree" else api.COMMIT, ref="refs/" + api.REF),
+                json=dict(
+                    sha=music.TREE if phase == "tree" else api.COMMIT,
+                    ref="refs/" + api.REF,
+                    tree=dict(sha=music.TREE),
+                    parents=[dict(sha=BASE)],
+                ),
             )
         assert r.method == "GET"
         repo = dict(id=music.RID, full_name=REPO, default_branch="main")
         head = dict(repo=repo, sha=api.COMMIT, ref=api.BRANCH)
         base = dict(repo=repo, sha=BASE, ref="main")
+        if path == "/git/trees/" + music.TREE:
+            assert r.url.params["recursive"] == "1"
         result = {
             "": repo,
             "/git/ref/heads/main": dict(object=base),
@@ -66,11 +87,32 @@ def test_recovery(lost: str, monkeypatch: pytest.MonkeyPatch) -> None:
             "/git/ref/" + api.REF: dict(ref="refs/" + api.REF, object=head)
             if "branch" in writes
             else None,
-            "/git/trees/" + music.TREE: dict(sha=music.TREE) if "tree" in writes else None,
+            "/git/trees/" + music.TREE: dict(
+                sha=music.TREE,
+                truncated=lost == "truncated",
+                tree=[
+                    dict(
+                        path="app/services/audio_validation.py",
+                        sha="bad"
+                        if lost == "wrong_blob"
+                        else "d839dbd465012738e8eb12f491428e3b40f84c28",
+                        type="blob",
+                        mode="100644",
+                    ),
+                    dict(
+                        path="tests/unit/test_audio_validation.py",
+                        sha="7c386feca092946c5485ebc9a992f56786568312",
+                        type="blob",
+                        mode="100644",
+                    ),
+                ],
+            )
+            if "tree" in writes
+            else None,
             "/git/commits/" + api.COMMIT: dict(
                 sha=api.COMMIT, tree=dict(sha=music.TREE), parents=[base]
             )
-            if "commit" in writes
+            if "commit" in writes and (lost != "dangling" or "branch" in writes)
             else None,
             "/pulls": [
                 dict(
@@ -101,7 +143,7 @@ def test_recovery(lost: str, monkeypatch: pytest.MonkeyPatch) -> None:
     if lost in api.STAGES:
         with pytest.raises(httpx.ReadTimeout):
             asyncio.run(remote.publish(guard, phase))
-    if lost in ("diverged", "cancel"):
+    if lost in ("diverged", "cancel", "wrong_blob", "truncated"):
         with pytest.raises(Blocked):
             asyncio.run(remote.publish(guard, phase))
         if lost == "cancel":

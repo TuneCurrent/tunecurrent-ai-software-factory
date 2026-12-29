@@ -192,3 +192,7 @@ Ruff, strict mypy and the frontend build passed. No live publication or push.
 Development is at 0014 with the reviewed R2 reference verified. Day 23
 publication supports explicit existing-PAT selection. See security/day-23-results.md.
 Confirm actual draft creation on GitHub independently of factory CI.
+
+Day 23 live acceptance complete. Draft PR 1 verified open and unmerged.
+Migration, R2 and recovery evidence are in security/day-23-results.md.
+No merge or deployment. Day 24 has not started.

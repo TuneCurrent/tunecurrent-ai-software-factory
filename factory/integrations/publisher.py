@@ -116,7 +116,7 @@ class Publisher:
                 if (await request("/git/ref/heads/main"))["object"]["sha"] != BASE:
                     raise Blocked("base_changed")
 
-            async def create(stage: str, path: str, body: dict[str, Any]) -> None:
+            async def create(stage: str, path: str, body: dict[str, Any]) -> Any:
                 await current()
                 await guard(stage)
                 result = await request(path, body)
@@ -126,10 +126,13 @@ class Publisher:
                     raise Blocked("commit")
                 if stage == "branch" and result.get("ref") != "refs/" + REF:
                     raise Blocked("branch_conflict")
+                return result
 
             await current()
             if (await request("/git/commits/" + BASE))["tree"]["sha"] != PARENT_TREE:
                 raise Blocked("parent_tree")
+            created_commit = None
+            treepath = "/git/trees/" + TREE + "?recursive=1"
             refpath = "/git/ref/" + REF
             ref = await request(refpath, missing=True)
             if ref is not None and (
@@ -139,7 +142,7 @@ class Publisher:
             if ref is None:
                 if resume in ("branch", "draft"):
                     raise Blocked("branch_uncertain")
-                if not await request("/git/trees/" + TREE, missing=True):
+                if not await request(treepath, missing=True):
                     if resume == "commit":
                         raise Blocked("tree_uncertain")
                     await create(
@@ -153,10 +156,23 @@ class Publisher:
                             ],
                         ),
                     )
-                if (await request("/git/trees/" + TREE))["sha"] != TREE:
+                tree = await request(treepath)
+                blobs = {
+                    entry["path"]: entry["sha"]
+                    for entry in tree["tree"]
+                    if entry["type"] == "blob" and entry["mode"] == "100644"
+                }
+                if (
+                    tree["sha"] != TREE
+                    or tree["truncated"] is not False
+                    or blobs.get("app/services/audio_validation.py")
+                    != "d839dbd465012738e8eb12f491428e3b40f84c28"
+                    or blobs.get("tests/unit/test_audio_validation.py")
+                    != "7c386feca092946c5485ebc9a992f56786568312"
+                ):
                     raise Blocked("tree")
                 if not await request("/git/commits/" + COMMIT, missing=True):
-                    await create(
+                    created_commit = await create(
                         "commit",
                         "/git/commits",
                         dict(
@@ -167,7 +183,12 @@ class Publisher:
                             committer=AUTHOR,
                         ),
                     )
-            commit = await request("/git/commits/" + COMMIT)
+            commit = await request("/git/commits/" + COMMIT, missing=True)
+            if commit is None:
+                # Unreferenced objects may not be immediately readable by SHA.
+                commit = created_commit
+                if not commit or "parents" not in commit:
+                    raise Blocked("remote_uncertain_commit")
             if (
                 commit["sha"] != COMMIT
                 or commit["tree"]["sha"] != TREE
@@ -183,6 +204,8 @@ class Publisher:
                     raise Blocked("branch_conflict")
 
             await check_ref()
+            if (await request("/git/commits/" + COMMIT))["sha"] != COMMIT:
+                raise Blocked("commit")
             query = f"/pulls?state=all&head={OWNER}:{BRANCH}&per_page=2"
             pulls = await request(query)
             if pulls == [] and resume != "draft":
