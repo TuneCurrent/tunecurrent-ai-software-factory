@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from factory.config.settings import Settings
 from factory.database import engine_for
-from factory.workers.broker import app_for, credential
+from factory.workers.broker import app_for, broker_host, credential
 from factory.workers.dispatch import publish, submit
 from factory.workers.reliability import cancel, redeliver
 from factory.workers.service import serve
@@ -31,10 +31,10 @@ def settings(name: str | None) -> tuple[Settings, bytes]:
             postgres_host="127.0.0.1",
         ), bytes.fromhex(credential(True))
     if (cfg.postgres_host, cfg.postgres_port, cfg.postgres_db, str(cfg.ollama_url).rstrip("/")) != (
-        "127.0.0.1",
+        broker_host(False),
         55436,
         "factory",
-        "http://127.0.0.1:11434",
+        f"http://{broker_host(False)}:11434",
     ):
         raise ValueError
     return cfg, authenticate()

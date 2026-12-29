@@ -4,3 +4,8 @@
 !factory/
 !factory/**/
 !factory/**/*.py
+!deploy/runtime.lock
+!scripts/
+!scripts/*.py
+!frontend/dist/
+!frontend/dist/**

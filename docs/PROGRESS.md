@@ -200,3 +200,7 @@ No merge or deployment. Day 24 has not started.
 ## Day 24
 
 Schema 0015 applied. PR 1 already merged externally. Do not retry. See [gate evidence](security/day-24-results.md). Music staging requires a separate decision.
+
+## Day 25
+
+Factory running in kind. Synthetic rollback verified. Leave rollout-demo running. See [operations](specs/day-25.md) and [results](security/day-25-results.md).

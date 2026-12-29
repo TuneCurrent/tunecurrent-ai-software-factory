@@ -19,7 +19,7 @@ typecheck:
 run:
 	$(BIN)/uvicorn factory.api.main:app --host 127.0.0.1 --port $(FACTORY_API_PORT)
 check: lint typecheck test
-docker-build:
+docker-build: frontend-build
 	docker build -t $(IMAGE) .
 cluster-up:
 	mkdir -p .factory
@@ -176,3 +176,18 @@ github-watch:
 .PHONY: draft-check
 draft-check:
 	$(BIN)/python -m scripts.draft_check
+
+.PHONY: factory-images factory-kind-load factory-k8s-deploy factory-k8s-status factory-k8s-verify factory-k8s-logs factory-k8s-dashboard staging-status staging-preflight staging-verify staging-rollback-demo
+factory-images: frontend-build
+factory-images factory-kind-load factory-k8s-deploy factory-k8s-verify:
+	$(BIN)/python -m scripts.cluster $@
+factory-k8s-status:
+	$(KUBE) -n software-factory get deployments,pods,svc,endpointslices
+factory-k8s-logs:
+	$(KUBE) -n software-factory logs deploy/api --tail=30
+factory-k8s-dashboard:
+	$(KUBE) -n software-factory port-forward --address=127.0.0.1 svc/api 18080:80
+staging-status:
+	$(KUBE) -n factory-staging get deploy,pods
+staging-preflight staging-verify staging-rollback-demo:
+	$(BIN)/python -m scripts.staging $@
