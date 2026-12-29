@@ -128,3 +128,10 @@ Three live cases consumed. Planning failed acceptance. Reuse measurements. See [
 ## Day 29
 
 Benchmark complete. Do not repeat inference. Next verify disposable recovery. See [results](security/day-29-results.md).
+
+## Latest local evaluation follow-up
+
+See [pricing v2](EVALUATIONS.md). Keep the failed v1 report, R2 reference
+and existing sent markers. No live call or deployment was made. A future
+authorized planning-only check needs its own bounded run identity and
+resource preflight. Do not clear prior markers or replay the batch.

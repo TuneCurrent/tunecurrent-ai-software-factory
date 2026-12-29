@@ -12,3 +12,18 @@ semantic equivalence check. This narrow suite does not replace full pipeline
 validation. Compare only equivalent versions, modes and model digests.
 The local report stores measurements. R2 receives an allowlisted outcome
 and content digest. No raw generations are retained.
+
+## Pricing evaluation v2
+
+This local follow-up preserves the failed v1 result. The only retained clue
+was the acceptance field name. A punctuation error is a hypothesis. The v2
+prompt isolates the exact JSON array on a line ending. The output schema
+constrains shape while the independent scorer still requires exact values.
+Failures record missing, not_array, item_type, cardinality or literal_mismatch
+without recording response text.
+
+Run make evaluate for 112 offline cases. Five independently authored replies
+cover planning, editing, review and passing and failing evidence. Missing
+fields, invalid evidence, extra authority and acceptance mutations must fail.
+A wrong validator decision in either direction blocks the suite. Do not
+compare totals directly to the 60-case v1 suite. No new live run was made.

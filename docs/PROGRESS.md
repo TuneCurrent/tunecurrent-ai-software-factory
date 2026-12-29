@@ -227,3 +227,8 @@ Benchmark complete. Do not repeat inference. Next verify disposable recovery. Se
 ## Day 30
 
 Local scoped acceptance passed with 1066 unique tests. Live planning mismatch remains blocking. See [assessment](ACCEPTANCE.md) and [verification](security/day-30-results.md). No production or music release.
+
+## Post-roadmap evaluation follow-up
+
+Pricing v2 passed 112 offline cases. Ruff, strict mypy and 938 offline
+tests passed, 128 skipped. Live planning remains unverified for v2.

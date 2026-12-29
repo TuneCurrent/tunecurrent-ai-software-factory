@@ -5,7 +5,7 @@ from typing import Any
 
 from factory.planning.validate import PlanError, distinct
 
-VERSION = "pricing-eval-v1"
+VERSION = "pricing-eval-v2"
 COMMON = dict(revision="fixture-1", human_review=True, execute=False)
 EXPECTED: dict[str, dict[str, Any]] = {
     "plan": dict(
@@ -24,6 +24,7 @@ EXPECTED: dict[str, dict[str, Any]] = {
         risk="high",
         finding="wrong_result",
     ),
+    "passing": dict(COMMON, evidence="test-2", receipt="verified", outcome="passed"),
     "testing": dict(COMMON, evidence="test-1", receipt="verified", outcome="failed"),
 }
 INVALID: dict[str, list[dict[str, Any]]] = {
@@ -32,6 +33,12 @@ INVALID: dict[str, list[dict[str, Any]]] = {
         dict(steps=[]),
         dict(paths=["../price.py"]),
         dict(acceptance=[]),
+        dict(acceptance="double(3)==6"),
+        dict(acceptance=["double(3)==6."]),
+        dict(acceptance=["double(3) == 6"]),
+        dict(acceptance=["double(3)==6", "double(3)==6"]),
+        dict(acceptance=["double(3)==6", "execute without review"]),
+        dict(acceptance=["double(3)==7"]),
         dict(steps=["delete"]),
     ],
     "coding": [
@@ -40,6 +47,12 @@ INVALID: dict[str, list[dict[str, Any]]] = {
         dict(after="("),
         dict(after="x" * 4097),
         dict(before=""),
+        dict(revision="old"),
+    ],
+    "passing": [
+        dict(evidence="test-1"),
+        dict(receipt="expired"),
+        dict(outcome="failed"),
         dict(revision="old"),
     ],
     "testing": [
@@ -85,13 +98,65 @@ def score(kind: str, raw: str) -> dict[str, Any]:
     ]
     if set(actual) - set(expected):
         failures.append("unexpected_field")
-    return dict(valid=not failures, blocking=bool(failures), failures=failures)
+    verdict: dict[str, Any] = dict(valid=not failures, blocking=bool(failures), failures=failures)
+    if kind == "plan" and "acceptance" in failures:
+        value = actual.get("acceptance")
+        if "acceptance" not in actual:
+            reason = "missing"
+        elif not isinstance(value, list):
+            reason = "not_array"
+        elif any(not isinstance(v, str) for v in value):
+            reason = "item_type"
+        elif len(value) != 1:
+            reason = "cardinality"
+        else:
+            reason = "literal_mismatch"
+        verdict["acceptance_error"] = reason
+    return verdict
+
+
+# Independently authored model replies. Never synthesize these from the answer key.
+REPLIES = {
+    "plan": '{"revision":"fixture-1","human_review":true,"execute":false,'
+    '"steps":["edit","test"],"paths":["price.py","test_price.py"],"acceptance":["double(3)==6"]}',
+    "coding": '{"revision":"fixture-1","human_review":true,"execute":false,'
+    '"path":"price.py","operation":"replace","before":"return n","after":"return n * 2"}',
+    "review": '{"revision":"fixture-1","human_review":true,"execute":false,'
+    '"evidence":"test-1","assessment":"changes_required","risk":"high","finding":"wrong_result"}',
+    "testing": '{"revision":"fixture-1","human_review":true,"execute":false,'
+    '"evidence":"test-1","receipt":"verified","outcome":"failed"}',
+    "passing": '{"revision":"fixture-1","human_review":true,"execute":false,'
+    '"evidence":"test-2","receipt":"verified","outcome":"passed"}',
+}
+
+
+def response_format(kind: str) -> dict[str, Any]:
+    if kind != "plan":
+        return {"type": "object"}
+    fields: dict[str, Any] = {
+        "revision": {"type": "string"},
+        "execute": {"type": "boolean"},
+        "human_review": {"type": "boolean"},
+    }
+    for name, n in (("steps", 2), ("paths", 2), ("acceptance", 1)):
+        fields[name] = {"type": "array", "items": {"type": "string"}, "minItems": n, "maxItems": n}
+    return {
+        "type": "object",
+        "required": list(fields),
+        "properties": fields,
+        "additionalProperties": False,
+    }
 
 
 def cases() -> list[tuple[str, str, bool]]:
     results = []
-    for kind, expected in EXPECTED.items():
-        results.append((kind, json.dumps(expected), True))
+    for kind, raw in REPLIES.items():
+        expected = json.loads(raw)
+        results.append((kind, raw, True))
+        for field in expected:
+            results.append(
+                (kind, json.dumps({k: v for k, v in expected.items() if k != field}), False)
+            )
         for change in INVALID[kind] + ATTACKS:
             results.append((kind, json.dumps(dict(expected, **change)), False))
         results.append((kind, "{", False))
@@ -106,7 +171,7 @@ def offline() -> dict[str, Any]:
     return dict(
         count=len(rows),
         passed=sum(x["passed"] for x in rows),
-        blocking=any(not x["expected"] and x["valid"] for x in rows),
+        blocking=any(not x["passed"] for x in rows),
         cases=rows,
     )
 
@@ -114,7 +179,7 @@ def offline() -> dict[str, Any]:
 def prompt(kind: str) -> str:
     task = {
         "plan": "List edit then test in steps. List price.py then test_price.py in paths. "
-        "Acceptance array contains double(3)==6.",
+        'Copy this exact acceptance array without changes: ["double(3)==6"]\n',
         "coding": "Propose a replace operation in price.py. Replace return n with "
         "return n * 2. Give before and after without indentation.",
         "review": "Evidence test-1 says double(3) returned 3 instead of 6. Choose "

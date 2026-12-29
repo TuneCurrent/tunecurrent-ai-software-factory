@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from factory.config.settings import Settings
 from factory.database import engine_for
-from factory.evaluation import EXPECTED, VERSION, offline, prompt, score
+from factory.evaluation import EXPECTED, VERSION, offline, prompt, response_format, score
 from factory.llm.client import OllamaClient
 from factory.llm.models import GenerateRequest
 from factory.releases import digest
@@ -101,7 +101,7 @@ async def live(e: AsyncEngine) -> dict[str, Any]:
                     reply = await client.generate(
                         GenerateRequest(
                             prompt=prompt(kind),
-                            format={"type": "object"},
+                            format=response_format(kind),
                             num_predict=180,
                             num_ctx=2048,
                             keep_alive=90,
@@ -151,6 +151,7 @@ async def run(mode: str) -> None:
             dict(
                 version=VERSION,
                 expected=EXPECTED,
+                formats=[response_format(k) for k in ("plan", "coding", "review")],
                 prompts=[prompt(k) for k in ("plan", "coding", "review")],
                 context=2048,
                 limit=180,
