@@ -211,3 +211,9 @@ factory-kind-test:
 .PHONY: timeline-verify alerts-verify
 timeline-verify alerts-verify:
 	$(BIN)/python -m scripts.incidents
+
+.PHONY: evaluate evaluate-live
+evaluate:
+	$(BIN)/python -m scripts.evaluate
+evaluate-live:
+	$(BIN)/python -m scripts.evaluate --live

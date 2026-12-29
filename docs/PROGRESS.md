@@ -215,3 +215,7 @@ Keep the external merge distinct from operator authorization.
 ## Day 27
 
 0016 applied. Read [timeline results](security/day-27-results.md). Preserve the two historical runs. Next use synthetic evaluation fixtures only.
+
+## Day 28
+
+Three live cases consumed. Planning failed acceptance. Reuse measurements. See [results](security/day-28-results.md).

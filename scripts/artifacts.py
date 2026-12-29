@@ -52,6 +52,7 @@ async def export(
     crash: bool = False,
     *,
     music_review: bool = False,
+    evaluation: UUID | None = None,
 ) -> None:
     from factory.integrations.music import EXPORT, REFERENCE, SUMMARY, files
 
@@ -63,10 +64,30 @@ async def export(
             raise Conflict
         files()
     async with s.begin() as db:
-        a = SUMMARY if music else await source(db, fixture)
+        if evaluation:
+            if music or fixture or crash:
+                raise Conflict
+            report = await db.scalar(
+                text("""select body from factory_reports where
+             id=:uid and kind='evaluations' and mode='live'"""),
+                dict(uid=evaluation),
+            )
+            if not report:
+                raise Conflict
+            import json
+
+            payload = json.loads(report)
+            a = Summary(
+                source=evaluation,
+                digest=sha256(report.encode()).hexdigest(),
+                kind="evaluation",
+                outcome="failed" if payload["blocking"] else "passed",
+            )
+        else:
+            a = SUMMARY if music else await source(db, fixture)
         args = dict(
             id=op,
-            w=None if fixture or music else W,
+            w=None if fixture or music or evaluation else W,
             src=a.source,
             d=a.digest,
             k=a.key(),

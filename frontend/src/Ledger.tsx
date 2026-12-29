@@ -36,6 +36,7 @@ export function Ledger({ page }: { page: string }) {
   const rows = Array.isArray(item) ? item : error || item ? null : undefined;
   const headings: Record<string, string> = {
     alerts: "Operational alerts",
+    evaluations: "Quality evaluations",
     tasks: "Task revisions",
     traces: "Maintenance traces",
   };

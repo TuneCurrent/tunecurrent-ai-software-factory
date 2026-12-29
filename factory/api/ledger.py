@@ -11,6 +11,17 @@ from factory.integrations.storage import BUCKET, Conflict, Summary, client, veri
 
 router = APIRouter(route_class=Private)
 queries = {
+    "evaluations": """select id as run,mode,created,revision,config,
+ b->>'suite' suite,b->>'model' model,b->>'model_digest' model_digest,
+ b->>'count' cases,b->>'passed' passed,b->>'blocking' blocking,
+ (b->>'passed')::int-lead((b->>'passed')::int) over
+ (partition by config,mode,b->>'model_digest' order by created desc) as change_from_previous,
+ (select string_agg(concat_ws(' ',x->>'kind',x->>'failures'),', ')
+ from jsonb_array_elements(b->'cases') x where x->>'valid'='false' and mode='live') failures,
+ (select sum((x->>'wall')::numeric) from jsonb_array_elements(b->'cases') x) seconds,
+ (select sum((x->>'eval_count')::int) from jsonb_array_elements(b->'cases') x) output_tokens
+ from (select *,body::jsonb b from factory_reports where kind='evaluations') r
+ order by created desc""",
     "alerts": """select signal,severity,first_seen,last_seen,occurrences,acknowledged,resolved
     from operational_alerts order by resolved nulls first,last_seen desc""",
     "tasks": """select id,job_id,number,digest,created_at from task_revisions
@@ -74,6 +85,7 @@ count(*) as accepted_events,coalesce(sum(duplicates),0) as suppressed,
 @router.get("/api/ledger/{page}")
 async def ledger(
     page: Literal[
+        "evaluations",
         "alerts",
         "tasks",
         "traces",

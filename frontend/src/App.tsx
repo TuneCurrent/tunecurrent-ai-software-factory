@@ -52,6 +52,7 @@ const pages = [
   ["Overview", "/", LayoutDashboard],
   ["Tasks", "/tasks", Layers],
   ["Alerts", "/alerts", Activity],
+  ["Evaluations", "/evaluations", FileSearch],
   ["Traces", "/traces", Activity],
   ["Reviews", "/reviews", FileSearch],
 
@@ -165,6 +166,7 @@ export default function App() {
             {[
               "tasks",
               "alerts",
+              "evaluations",
               "traces",
               "artifacts",
               "github",
