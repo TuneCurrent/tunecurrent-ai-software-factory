@@ -61,6 +61,9 @@ const pages = [
   ["GitHub", "/github", GitBranch],
   ["Events", "/events", Activity],
   ["Candidates", "/candidates", CircleDot],
+  ["Approvals", "/approvals", FileSearch],
+  ["Deployments", "/deployments", Box],
+  ["Observability", "/observability", Activity],
   ["Settings", "/settings", Settings],
 ] as const;
 function Sidebar({ close }: { close?: () => void }) {
@@ -144,6 +147,9 @@ export default function App() {
             "/github",
             "/events",
             "/candidates",
+            "/approvals",
+            "/deployments",
+            "/observability",
           ].includes(pathname) ? (
             <span className="demo">Read only</span>
           ) : (
@@ -164,7 +170,15 @@ export default function App() {
         </header>
         <main id="content" tabIndex={-1}>
           <Routes>
-            {["artifacts", "github", "events", "candidates"].map((page) => (
+            {[
+              "artifacts",
+              "github",
+              "events",
+              "candidates",
+              "approvals",
+              "deployments",
+              "observability",
+            ].map((page) => (
               <Route
                 key={page}
                 path={"/" + page}
@@ -631,7 +645,12 @@ function Overview() {
       <SystemHealth health={health} />
       <details onToggle={(e) => show(e.currentTarget.open)}>
         <summary>Live integration metrics</summary>
-        {expanded && <Ledger page="metrics" />}
+        {expanded && (
+          <>
+            <Ledger page="observability" />
+            <Ledger page="metrics" />
+          </>
+        )}
       </details>
       <h2 className="mb-3">Engineering activity · Demo data</h2>
       <Metrics />

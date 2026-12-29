@@ -11,6 +11,30 @@ from factory.integrations.storage import BUCKET, Conflict, Summary, client, veri
 
 router = APIRouter(route_class=Private)
 queries = {
+    "approvals": """select id,kind,state,expires,digest,
+body::jsonb->'target'->>'repository' repository,
+coalesce(body::jsonb->'target'->>'head',body::jsonb->'target'->>'source') revision,
+body::jsonb->'target'->>'tests' test_evidence,body::jsonb->'target'->>'reference' r2_reference,
+case when state='pending' and expires>now() then 'Review in operator CLI'
+else 'No pending decision' end required_action
+from release_approvals order by created desc""",
+    "deployments": """select o.id,a.kind,o.phase,o.updated as last_observation,o.result,
+a.body::jsonb->'target'->>'cluster' cluster,a.body::jsonb->'target'->>'namespace' namespace,
+a.body::jsonb->'target'->>'workload' workload,a.body::jsonb->'target'->>'source' revision,
+a.body::jsonb->'target'->>'image' image,a.body::jsonb->'target'->>'manifest' manifest,
+a.body::jsonb->'target'->>'previous' previous_manifest
+from release_operations o join release_approvals a on a.id=o.approval
+where a.kind in ('deploy','rollback') order by o.updated desc""",
+    "observability": """select now() as observed,'responding' api,
+(select max(heartbeat) from factory_workers where stopped is null) worker_heartbeat,
+(select count(*) from workflow_outbox where phase in ('pending','retry','publishing')) backlog,
+(select count(*) from factory_inference where phase!='done') occupied_slots,
+(select count(*) from release_approvals where state='pending' and expires>now()) pending_approvals,
+(select phase from release_operations order by updated desc limit 1) last_release_outcome,
+(select count(*) from release_operations) release_operations,
+(select updated from release_operations where phase in ('rolled_back','healthy')
+ order by updated desc limit 1) last_verified_staging,
+(select phase from maintenance_probes order by created desc limit 1) last_probe""",
     "artifacts": """select distinct on (o.object_key) split_part(o.object_key,'/',4) as artifact,
 r.id as reference,e.source,e.digest as source_digest,o.sha256 as representation_digest,
 e.size as bytes,e.workflow,o.retention,r.created as verified,e.epoch as attempts,e.result,
@@ -43,14 +67,61 @@ count(*) as accepted_events,coalesce(sum(duplicates),0) as suppressed,
 
 @router.get("/api/ledger/{page}")
 async def ledger(
-    page: Literal["metrics", "github", "events", "artifacts", "candidates"],
+    page: Literal[
+        "approvals",
+        "deployments",
+        "observability",
+        "metrics",
+        "github",
+        "events",
+        "artifacts",
+        "candidates",
+    ],
     db: DB,
     offset: Offset = 0,
 ) -> list[dict[str, str]]:
     rows = await db.execute(text(queries[page] + " limit 25 offset :off"), dict(off=offset))
-    return [
+    result = [
         {k: str(v) if v is not None else "—" for k, v in row.items()} for row in rows.mappings()
     ]
+
+    if page == "observability" and result:
+        import os
+
+        if os.getenv("FACTORY_KIND") == "1":
+            import httpx
+
+            await db.commit()
+            async with httpx.AsyncClient(timeout=1, trust_env=False) as h:
+                result[0]["cluster"] = "kind-tunecurrent-factory"
+                try:
+                    r = await h.get(
+                        "http://prometheus.factory-monitoring:9090/api/v1/query",
+                        params={"query": "up"},
+                    )
+                    r.raise_for_status()
+                    up = {
+                        x["metric"]["job"]
+                        for x in r.json()["data"]["result"]
+                        if x["value"][1] == "1"
+                    }
+                    expected = {"api", "workflow", "maintenance", "publisher", "poller"}
+                    result[0]["scraped_services"] = f"{len(expected & up)} of 5"
+                except (httpx.HTTPError, KeyError, ValueError, TypeError, IndexError):
+                    result[0]["scraped_services"] = "unavailable"
+                for name, path in [
+                    ("grafana", "3000/api/health"),
+                    ("prometheus", "9090/-/ready"),
+                    ("collector", "4318/v1/traces"),
+                    ("jaeger", "16686/api/services"),
+                ]:
+                    try:
+                        r = await h.get(f"http://{name}.factory-monitoring:{path}")
+                        ok = r.is_success or name == "collector" and r.status_code == 405
+                        result[0][name] = "reachable" if ok else "unavailable"
+                    except httpx.HTTPError:
+                        result[0][name] = "unavailable"
+    return result
 
 
 @router.get("/api/ledger/artifacts/{ref}")

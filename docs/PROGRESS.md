@@ -204,3 +204,10 @@ Schema 0015 applied. PR 1 already merged externally. Do not retry. See [gate evi
 ## Day 25
 
 Factory running in kind. Synthetic rollback verified. Leave rollout-demo running. See [operations](specs/day-25.md) and [results](security/day-25-results.md).
+
+## Day 26 · 2026-12-29
+
+All five application roles, four monitoring pods and the synthetic staging
+workload verified. Live Qwen4 and distributed trace succeeded. See
+[results](security/day-26-results.md) for 988 checks and limitations.
+Keep the external merge distinct from operator authorization.

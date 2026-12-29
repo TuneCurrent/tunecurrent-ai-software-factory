@@ -1,7 +1,10 @@
 # TuneCurrent AI Software Factory
 
-Day 1 provides a FastAPI service with two probes. It runs without model downloads,
-external accounts, databases or queues. Agent execution is planned.
+The local factory runs in kind with a read-only dashboard, Celery workers,
+PostgreSQL coordination, outbound GitHub polling and bounded local telemetry.
+See [runtime commands](docs/specs/day-26.md), [release gates](docs/specs/day-24.md)
+and [verified results](docs/security/day-26-results.md). The synthetic rollback
+does not authorize application releases.
 
 ## Run locally
 

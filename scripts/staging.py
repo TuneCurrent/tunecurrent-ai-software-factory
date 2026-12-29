@@ -12,6 +12,7 @@ from sqlalchemy import text
 from factory.config.settings import Settings
 from factory.database import engine_for
 from factory.releases import Approval, Denied, Deployment, decide, digest, fence, key, request
+from factory.telemetry import configure, span
 from scripts.cluster import STAGE, D, apply, cluster, k, matches, resource, run, workload
 
 NAME = "rollout-demo"
@@ -172,16 +173,17 @@ async def demo() -> None:
                 spec=json.loads(body)["spec"],
                 metadata=dict(resourceVersion=live["metadata"]["resourceVersion"]),
             )
-            k(
-                STAGE,
-                "--as=system:serviceaccount:" + STAGE + ":" + ROLE,
-                "patch",
-                "deploy",
-                NAME,
-                "--type=merge",
-                "-p",
-                pack(patch).decode(),
-            )
+            with span("staging.rollback" if t == rollback else "staging.deploy", a.id):
+                k(
+                    STAGE,
+                    "--as=system:serviceaccount:" + STAGE + ":" + ROLE,
+                    "patch",
+                    "deploy",
+                    NAME,
+                    "--type=merge",
+                    "-p",
+                    pack(patch).decode(),
+                )
             try:
                 k(STAGE, "rollout", "status", "deployment/" + NAME, "--timeout=20s")
             except subprocess.CalledProcessError:
@@ -190,7 +192,8 @@ async def demo() -> None:
             else:
                 if t == bad:
                     raise Denied
-            verify(t, body, t == bad)
+            with span("staging.verify", a.id):
+                verify(t, body, t == bad)
             phase = "failed" if t == bad else "rolled_back" if t == rollback else "healthy"
             await fence(
                 e,
@@ -225,6 +228,7 @@ async def check() -> None:
 
 
 if __name__ == "__main__":
+    configure("operator")
     if sys.argv[1] == "staging-rollback-demo":
         asyncio.run(demo())
     elif sys.argv[1] == "staging-verify":

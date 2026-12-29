@@ -820,3 +820,8 @@ li:not(:last-child):after {
 .ledger pre {
   white-space: pre-wrap;
 }
+
+.ledger p a {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}

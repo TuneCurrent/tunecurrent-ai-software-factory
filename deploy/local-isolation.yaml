@@ -1,0 +1,34 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate-rollout-demo
+  namespace: factory-staging
+spec:
+  podSelector:
+    matchLabels:
+      app: rollout-demo
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: factory-metrics
+  namespace: software-factory
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: [factory-api, maintenance, workflow, publisher, poller]
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: factory-monitoring
+          podSelector:
+            matchLabels:
+              app: prometheus
+      ports:
+        - port: 8000
+        - port: 9100

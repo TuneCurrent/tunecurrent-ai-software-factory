@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from factory.config.settings import Settings
 from factory.database import engine_for
 from factory.integrations.github import Failure, check
+from factory.telemetry import publish_probe, register
 from factory.workers.broker import app_for
 
 NAME = "factory.candidate"
@@ -53,6 +54,7 @@ async def run(app: Any, event: UUID | None = None, attempt: int = 0) -> None:
         if event:
             await process(e, event, attempt)
             return
+        await publish_probe(app, e)
         async with e.begin() as db:
             row = (
                 await db.execute(
@@ -83,9 +85,10 @@ def main() -> None:
             asyncio.run(run(app, UUID(event), attempt))
 
     app.task(name=NAME, shared=False)(candidate)
+    register(app)
     if sys.argv[1] == "worker":
         for k in list(app.tasks):
-            if k != NAME:
+            if k not in (NAME, "factory.probe"):
                 del app.tasks[k]
         app.worker_main(
             [

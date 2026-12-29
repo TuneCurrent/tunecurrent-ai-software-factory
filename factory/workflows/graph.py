@@ -106,7 +106,10 @@ def compile_graph(stages: Stages, saver: BaseCheckpointSaver[Any]) -> Any:
                     else:
                         result = "acknowledged"
                 else:
-                    s, result = await stages.perform(s, name)
+                    from factory.telemetry import span
+
+                    with span("workflow.stage"):
+                        s, result = await stages.perform(s, name)
                 if s.task != State.model_validate_json(data["payload"]).task:
                     raise Integrity
                 if name == "finalize_advisory_review":

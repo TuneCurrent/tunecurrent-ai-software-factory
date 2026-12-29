@@ -1,3 +1,21 @@
+# Current handoff · Days 24–26
+
+Read the three specs and security results first. The authoritative state is
+0015 and the workloads remain running. The older Day 23 draft status below
+is historical. PR 1 was merged externally. Never replay its publication or
+approve it retrospectively. No music build, staging release or rollback is
+authorized. Preserve .factory/release.key, workflow.key, day24 manifests and
+backups, day26 evidence, other credentials and the unrelated untracked file 0.
+
+Run make factory-k8s-status, make factory-kind-test and make staging-verify.
+Check the five Prometheus targets and use the loopback commands in
+[operations](specs/day-26.md). Do not repeat inference. Recheck memory before
+any future separately authorized load. No migration or cluster recreation.
+The next planned work, only on request, is the Day 27 read-only run timeline
+and failure alerts. Start from workflow_events, workflow_failures and release
+operations, correlate operation UUIDs and show stale observations explicitly.
+Keep decisions on the trusted host. Verify CI against the final pushed SHA.
+
 # Combined Days 17–22
 
 Read AGENTS.md, README, ADRs 0013–0015, specs and security results for
@@ -6,7 +24,7 @@ all baseline records, the historical report and paused Day 17 workflow
 60d9f82a-20e9-4f85-94fa-c9bc1a7d47b4. Never resume that workflow for this
 acceptance. Keep .factory/db.env, workflow.key, redis.conf and protected
 archives including .factory/combined/pre.dump and 0009.dump. Development is
-now at 0014. Use DOCKER_CONTEXT=desktop-linux for database and Redis. Preserve
+now at 0015. Use DOCKER_CONTEXT=desktop-linux for database and Redis. Preserve
 the named volume, Colima pin and both kind clusters. No additional permits
 or sandbox executions. No new model downloads.
 

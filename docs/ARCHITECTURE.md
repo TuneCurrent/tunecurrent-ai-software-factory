@@ -6,7 +6,7 @@ Uvicorn serves factory.api.main on port 8000. Pydantic Settings validates
 configuration at import. Both GET probes are process-local. In kind, a ClusterIP
 Service routes port 80 to a single non-root pod in software-factory. The pod
 has a read-only root filesystem and no mounted service account token.
-factory-sandbox, factory-monitoring and factory-staging are empty namespaces.
+factory-monitoring hosts the local stack and factory-staging hosts only rollout-demo. The sandbox remains separate.
 Namespaces alone do not isolate untrusted execution.
 
 ## Intended design
@@ -231,3 +231,86 @@ operation with a fixed content binding and five bounded lease epochs.
 Each attempt must verify the private R2 representation and current main
 head. The publisher defaults to a separate PAT with explicit per-command reuse available. No background
 process or API can approve or initiate publication. See specs/day-23.md.
+
+## Release gates and operations at 0015
+
+See ADRs 0021–0023. The trusted operator controls release decisions.
+Ingress policies select the five factory roles and isolate rollout-demo.
+Only Prometheus pod traffic is allowed by the application ingress rule.
+Loopback forwarding uses the Kubernetes API. External dependencies remain
+host-managed. No blanket application egress isolation is claimed.
+
+### Approval lifecycle
+```mermaid
+flowchart LR
+ Pending --> Approved --> Consumed
+ Pending --> Rejected
+ Approved --> Revoked
+ Pending --> Expired
+ Pending --> Superseded
+```
+
+### Merge reconciliation
+```mermaid
+flowchart LR
+ Evidence --> Preflight --> Decision --> Intent --> Recheck --> PUT
+ PUT --> Readback --> ParentsAndTree --> Verified
+ Readback --> Investigation
+```
+
+### Kubernetes layout
+```mermaid
+flowchart LR
+ Browser --> Forward --> API
+ API --> PostgreSQL
+ Publisher --> Redis --> Workers --> PostgreSQL
+ Workers --> NativeOllama
+ Poller --> GitHub
+ API --> R2
+```
+
+### Staging lifecycle
+```mermaid
+flowchart LR
+ Build --> Manifest --> Approval --> Dispatch --> Rollout --> Verify
+ Verify --> Healthy
+ Verify --> Failed
+```
+
+### Rollback
+```mermaid
+sequenceDiagram
+ Operator->>Ledger: Confirm healthy build and failed revision
+ Operator->>Ledger: Consume exact rollback authorization
+ Operator->>Staging: Patch named workload
+ Staging-->>Operator: Ready image and HTTP result
+ Operator->>Ledger: Fence and record outcome
+```
+
+### Metrics
+```mermaid
+flowchart LR
+ Grafana --> Prometheus
+ Prometheus --> API
+ Prometheus --> Workers
+ Prometheus --> Publisher
+ Prometheus --> Poller
+```
+
+### Trace propagation
+```mermaid
+flowchart LR
+ HTTP --> Intent --> Publisher --> Celery --> Worker --> Result
+ API --> Collector
+ Publisher --> Collector
+ Worker --> Collector --> Jaeger
+```
+
+### Log correlation
+```mermaid
+flowchart LR
+ OperationUUID --> JSON
+ SpanID --> JSON
+ TraceID --> JSON
+ TraceID --> Jaeger
+```

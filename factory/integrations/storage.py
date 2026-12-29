@@ -118,6 +118,13 @@ def put(c: Any, s: Summary) -> str:
 
 
 def verify(c: Any, s: Summary) -> bool:
+    from factory.telemetry import span
+
+    with span("r2.verify"):
+        return verify_object(c, s)
+
+
+def verify_object(c: Any, s: Summary) -> bool:
     try:
         r = c.get_object(Bucket=BUCKET, Key=s.key())
     except ClientError as e:

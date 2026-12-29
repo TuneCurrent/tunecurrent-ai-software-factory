@@ -251,7 +251,10 @@ def serve(app: Any, cfg: Settings, key: bytes, crash: UUID | None) -> None:
             msg = Message.model_validate_json(body)
             if req.id != str(msg.id):
                 return
-            asyncio.run(consume(cfg, uid, key, msg, crash))
+            from factory.telemetry import span
+
+            with span("workflow.delivery", msg.id):
+                asyncio.run(consume(cfg, uid, key, msg, crash))
             print("processed", msg.id, flush=True)
         except Exception:
             print("delivery unavailable", flush=True)

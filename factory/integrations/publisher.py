@@ -52,6 +52,12 @@ class Publisher:
         self.transport = transport
 
     async def publish(self, guard: Guard, resume: str) -> int:
+        from factory.telemetry import span
+
+        with span("github.publish"):
+            return await self._publish(guard, resume)
+
+    async def _publish(self, guard: Guard, resume: str) -> int:
         if COMMIT != EXPECTED_COMMIT:
             raise Blocked("commit_changed")
         content = files()

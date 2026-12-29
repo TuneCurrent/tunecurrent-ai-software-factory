@@ -179,6 +179,10 @@ draft-check:
 
 .PHONY: factory-images factory-kind-load factory-k8s-deploy factory-k8s-status factory-k8s-verify factory-k8s-logs factory-k8s-dashboard staging-status staging-preflight staging-verify staging-rollback-demo
 factory-images: frontend-build
+factory-k8s-deploy: factory-isolation
+.PHONY: factory-isolation
+factory-isolation:
+	$(KUBE) apply -f deploy/local-isolation.yaml
 factory-images factory-kind-load factory-k8s-deploy factory-k8s-verify:
 	$(BIN)/python -m scripts.cluster $@
 factory-k8s-status:
@@ -191,3 +195,15 @@ staging-status:
 	$(KUBE) -n factory-staging get deploy,pods
 staging-preflight staging-verify staging-rollback-demo:
 	$(BIN)/python -m scripts.staging $@
+
+.PHONY: monitoring-deploy monitoring-grafana monitoring-traces monitoring-prometheus factory-kind-test
+monitoring-deploy:
+	$(BIN)/python -m scripts.monitor
+monitoring-grafana:
+	$(KUBE) -n factory-monitoring port-forward --address=127.0.0.1 svc/grafana 13000:3000
+monitoring-traces:
+	$(KUBE) -n factory-monitoring port-forward --address=127.0.0.1 svc/jaeger 16686:16686
+monitoring-prometheus:
+	$(KUBE) -n factory-monitoring port-forward --address=127.0.0.1 svc/prometheus 19090:9090
+factory-kind-test:
+	FACTORY_KIND_ACCEPTANCE=1 $(BIN)/python -m pytest -q tests/test_kind_live.py

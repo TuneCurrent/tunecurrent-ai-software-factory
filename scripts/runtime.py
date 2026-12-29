@@ -17,6 +17,9 @@ from factory.workers.broker import app_for, connection
 
 
 async def ready(role: str) -> None:
+    if role == "api" and os.getenv("FACTORY_KIND") == "1":
+        Path("/app/ui/index.html").read_bytes()
+        next(Path("/app/ui/assets").glob("*.js")).stat()
     e = engine_for(Settings())
     try:
         async with e.connect() as c:
@@ -44,6 +47,9 @@ async def tick(role: str) -> None:
 
 
 def start(role: str) -> None:
+    from factory.telemetry import CYCLES, configure, instrument, span
+
+    configure(role)
     if os.getenv("FACTORY_KIND") == "1":
         os.umask(0o077)
         root = Path(".factory")
@@ -58,6 +64,7 @@ def start(role: str) -> None:
 
         from factory.api.main import app
 
+        instrument(app)
         app.mount("/assets", StaticFiles(directory="/app/ui/assets"))
 
         @app.get("/{page:path}", include_in_schema=False)
@@ -79,9 +86,11 @@ def start(role: str) -> None:
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
         while True:
             try:
-                asyncio.run(asyncio.wait_for(tick(role), 90))
+                with span("github.poll" if role == "poller" else "publisher"):
+                    asyncio.run(asyncio.wait_for(tick(role), 90))
+                CYCLES.labels("success").inc()
             except Exception:
-                print("cycle unavailable")
+                CYCLES.labels("error").inc()
             Path("pulse").touch()
             time.sleep(300 if role == "poller" else 10)
     else:

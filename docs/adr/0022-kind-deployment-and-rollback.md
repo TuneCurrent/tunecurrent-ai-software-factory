@@ -16,4 +16,4 @@ in etcd. Cluster administrators remain trusted. The shared DB role and PAT
 do not provide per-process database or GitHub permission isolation.
 Only the host impersonates a staging identity with get and patch on rollout-demo.
 Never run untrusted workloads in this cluster. ClusterIP alone cannot isolate
-pods and kindnet enforcement has not been established.
+pods and enforcement must be tested per policy. The staging denial test passed.

@@ -216,6 +216,15 @@ async def decide(e: AsyncEngine, k: bytes, uid: UUID, checksum: str, decision: s
 async def fence(
     e: AsyncEngine, a: Approval, k: bytes, phase: str, new: str, result: str = "", epoch: int = 1
 ) -> None:
+    allowed = {
+        "merge": {"verified"},
+        "deploy": {"healthy", "failed"},
+        "rollback": {"rolled_back", "failed"},
+    }
+    if (phase, new) != ("reserved", "dispatched") and not (
+        phase == "dispatched" and new in allowed.get(a.target.kind, set())
+    ):
+        raise Denied
     async with e.begin() as c:
         if not await c.scalar(
             text("""update release_operations set phase=:new,result=:result,

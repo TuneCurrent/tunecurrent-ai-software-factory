@@ -26,3 +26,40 @@ def test_scope() -> None:
         k("default", "get", "nodes")
     assert manifest("a", True) != manifest("a", False)
     assert "secret" not in json.dumps(manifest("a", False))
+
+
+@pytest.mark.parametrize("change", ["cluster", "manifest", "image", "ready", "rollback"])
+def test_release_verification(change: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from uuid import uuid4
+
+    from factory.releases import Denied, Deployment, digest
+    from scripts import staging as s
+
+    spec = manifest("demo:immutable", False)
+    body = s.pack(spec)
+    uid = uuid4()
+    target = Deployment(
+        kind="rollback",
+        repository="synthetic",
+        repo_id=0,
+        source="a" * 40,
+        build="c" * 64,
+        image="sha256:" + "b" * 64,
+        provenance="d" * 64,
+        manifest=digest(body),
+        cluster=uid,
+        workload="rollout-demo",
+        previous="e" * 64,
+    )
+    monkeypatch.setattr(s, "cluster", lambda: str(uuid4() if change == "cluster" else uid))
+    monkeypatch.setattr(s, "matches", lambda *a: change != "image")
+    pod = spec["spec"]["template"]
+    pod["metadata"]["name"] = "synthetic"
+    pod["status"] = dict(
+        containerStatuses=[dict(ready=change != "ready", restartCount=0, imageID="digest")]
+    )
+    monkeypatch.setattr(
+        s, "k", lambda ns, cmd, *a: json.dumps(dict(items=[pod])) if cmd == "get" else "1"
+    )
+    with pytest.raises(Denied):
+        s.verify(target, body + b" " if change == "manifest" else body)

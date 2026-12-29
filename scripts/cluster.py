@@ -271,7 +271,7 @@ def main(action: str) -> None:
         deploy(image)
     elif action == "factory-k8s-verify":
         for n in ROLES:
-            print(k(NS, "rollout", "status", "deploy/" + n, "--timeout=150s"))
+            print(k(NS, "rollout", "status", "deploy/" + n, "--timeout=240s"))
             pods = json.loads(k(NS, "get", "pods", "-l", "app=" + app(n), "-o", "json"))["items"]
             if len(pods) != 1:
                 raise ValueError

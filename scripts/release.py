@@ -100,6 +100,9 @@ async def inspect(h: httpx.AsyncClient) -> str:
     checks = await read(h, "/commits/" + COMMIT + "/check-runs")
     reviews = await read(h, PR + "/reviews")
     protection = await read(h, "/branches/main/protection")
+    required = protection["required_status_checks"]
+    require(set(required["contexts"]) <= {x["name"] for x in checks["check_runs"]})
+    require(len(reviews) < 30)
     require(
         protection["required_status_checks"]["strict"] is True
         and checks["total_count"] == len(checks["check_runs"]) > 0
@@ -147,10 +150,14 @@ async def merge(e: AsyncEngine, h: httpx.AsyncClient, a: Approval, k: bytes, rec
         await evidence(e)
         require(not await inspect(h))
         await decide(e, k, a.id, a.checksum(), "consumed")
+        await evidence(e)
         require(not await inspect(h))
         await fence(e, a, k, "reserved", "dispatched")
         try:
-            await h.put(ROOT + PR + "/merge", json={"sha": COMMIT, "merge_method": "merge"})
+            from factory.telemetry import span
+
+            with span("github.merge", a.id):
+                await h.put(ROOT + PR + "/merge", json={"sha": COMMIT, "merge_method": "merge"})
         except httpx.HTTPError:
             pass
     sha = await inspect(h)
@@ -202,6 +209,9 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
+    from factory.telemetry import configure
+
+    configure("operator")
     try:
         asyncio.run(asyncio.wait_for(main(), 90))
     except Exception as exc:

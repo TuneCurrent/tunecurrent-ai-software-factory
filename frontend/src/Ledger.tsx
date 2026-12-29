@@ -49,14 +49,39 @@ export function Ledger({ page }: { page: string }) {
         <h2>Integration activity</h2>
       ) : (
         <h1>
-          {page === "github"
-            ? "GitHub access"
-            : page === "candidates"
-              ? "Task candidates"
-              : page === "events"
-                ? "Repository observations"
-                : "Verified storage"}
+          {page === "approvals"
+            ? "Release approvals"
+            : page === "deployments"
+              ? "Deployment history"
+              : page === "observability"
+                ? "Service health"
+                : page === "github"
+                  ? "GitHub access"
+                  : page === "candidates"
+                    ? "Task candidates"
+                    : page === "events"
+                      ? "Repository observations"
+                      : "Verified storage"}
         </h1>
+      )}
+      {page === "deployments" && (
+        <p>
+          Verified records at the time shown. Check live readiness with make
+          staging-verify.
+        </p>
+      )}
+      {page === "approvals" && (
+        <p>
+          Evidence references reflect the requested revision. Only the host
+          operator can decide.
+        </p>
+      )}
+      {page === "observability" && location.port === "18080" && (
+        <p>
+          With monitoring forwards active ·{" "}
+          <a href="http://127.0.0.1:13000">Grafana</a> ·{" "}
+          <a href="http://127.0.0.1:16686">Jaeger</a>
+        </p>
       )}
       {page === "github" && (
         <p>
