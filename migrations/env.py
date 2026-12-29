@@ -13,6 +13,7 @@ from factory.models import (  # noqa: F401
     patches,
     plans,
     publications,
+    releases,
     reliability,
     reviews,
     sources,

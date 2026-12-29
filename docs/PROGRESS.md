@@ -196,3 +196,7 @@ Confirm actual draft creation on GitHub independently of factory CI.
 Day 23 live acceptance complete. Draft PR 1 verified open and unmerged.
 Migration, R2 and recovery evidence are in security/day-23-results.md.
 No merge or deployment. Day 24 has not started.
+
+## Day 24
+
+Schema 0015 applied. PR 1 already merged externally. Do not retry. See [gate evidence](security/day-24-results.md). Music staging requires a separate decision.

@@ -76,3 +76,7 @@ Day 23 complete. Do not repeat export, publication or recovery. Operation
 59353c87-b2f2-5674-b6d8-7a4638b127f4 completed at epoch 4. Human review
 remains pending on TuneCurrent/tunecurrent-ai-music-feedback PR 1.
 See security/day-23-results.md. Neither merge nor deployment is authorized.
+
+## Day 24
+
+Schema 0015 applied. PR 1 already merged externally. Do not retry. See [gate evidence](security/day-24-results.md). Music staging requires a separate decision.
