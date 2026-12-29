@@ -217,3 +217,9 @@ evaluate:
 	$(BIN)/python -m scripts.evaluate
 evaluate-live:
 	$(BIN)/python -m scripts.evaluate --live
+
+.PHONY: benchmark benchmark-live
+benchmark:
+	$(BIN)/python -m scripts.benchmark
+benchmark-live:
+	$(BIN)/python -m scripts.benchmark --live

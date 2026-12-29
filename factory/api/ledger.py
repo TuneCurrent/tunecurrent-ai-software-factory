@@ -11,6 +11,14 @@ from factory.integrations.storage import BUCKET, Conflict, Summary, client, veri
 
 router = APIRouter(route_class=Private)
 queries = {
+    "performance": """select id as benchmark,created as historical_sample,revision,mode,config,
+    b->'health'->>'median' api_median_ms,b->'dashboard'->>'median' dashboard_median_ms,
+    b->'timeline'->>'median' timeline_median_ms,b->'workflow'->>'median' workflow_read_ms,
+    b->'redis'->>'median' redis_ping_ms,b->'postgres'->>'median' postgres_ms,
+    b->'inference'->>'median' inference_ms,b->'resources'->>'swap_mib' swap_mib,
+    b->'resources'->>'free_percent' free_percent,b->>'recommended_inference_limit' inference_limit
+    from (select *,body::jsonb b from factory_reports where kind='performance') r
+    order by created desc""",
     "evaluations": """select id as run,mode,created,revision,config,
  b->>'suite' suite,b->>'model' model,b->>'model_digest' model_digest,
  b->>'count' cases,b->>'passed' passed,b->>'blocking' blocking,
@@ -85,6 +93,7 @@ count(*) as accepted_events,coalesce(sum(duplicates),0) as suppressed,
 @router.get("/api/ledger/{page}")
 async def ledger(
     page: Literal[
+        "performance",
         "evaluations",
         "alerts",
         "tasks",
@@ -130,18 +139,11 @@ async def ledger(
                     result[0]["scraped_services"] = f"{len(expected & up)} of 5"
                 except (httpx.HTTPError, KeyError, ValueError, TypeError, IndexError):
                     result[0]["scraped_services"] = "unavailable"
-                for name, path in [
-                    ("grafana", "3000/api/health"),
-                    ("prometheus", "9090/-/ready"),
-                    ("collector", "4318/v1/traces"),
-                    ("jaeger", "16686/api/services"),
-                ]:
-                    try:
-                        r = await h.get(f"http://{name}.factory-monitoring:{path}")
-                        ok = r.is_success or name == "collector" and r.status_code == 405
-                        result[0][name] = "reachable" if ok else "unavailable"
-                    except httpx.HTTPError:
-                        result[0][name] = "unavailable"
+                from factory.operations import MONITORS, unavailable
+
+                statuses = await asyncio.gather(*(unavailable(h, name) for name in MONITORS))
+                for name, down in zip(MONITORS, statuses, strict=True):
+                    result[0][name] = "unavailable" if down else "reachable"
     return result
 
 

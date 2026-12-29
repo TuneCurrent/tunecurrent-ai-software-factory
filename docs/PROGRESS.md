@@ -219,3 +219,7 @@ Keep the external merge distinct from operator authorization.
 ## Day 28
 
 Three live cases consumed. Planning failed acceptance. Reuse measurements. See [results](security/day-28-results.md).
+
+## Day 29
+
+Benchmark complete. Do not repeat inference. Next verify disposable recovery. See [results](security/day-29-results.md).

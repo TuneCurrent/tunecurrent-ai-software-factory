@@ -53,6 +53,7 @@ const pages = [
   ["Tasks", "/tasks", Layers],
   ["Alerts", "/alerts", Activity],
   ["Evaluations", "/evaluations", FileSearch],
+  ["Performance", "/performance", Activity],
   ["Traces", "/traces", Activity],
   ["Reviews", "/reviews", FileSearch],
 
@@ -167,6 +168,7 @@ export default function App() {
               "tasks",
               "alerts",
               "evaluations",
+              "performance",
               "traces",
               "artifacts",
               "github",

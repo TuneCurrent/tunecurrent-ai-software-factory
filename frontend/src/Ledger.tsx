@@ -37,6 +37,7 @@ export function Ledger({ page }: { page: string }) {
   const headings: Record<string, string> = {
     alerts: "Operational alerts",
     evaluations: "Quality evaluations",
+    performance: "Performance history",
     tasks: "Task revisions",
     traces: "Maintenance traces",
   };
@@ -65,6 +66,13 @@ export function Ledger({ page }: { page: string }) {
                       ? "Repository observations"
                       : "Verified storage"}
         </h1>
+      )}
+      {page === "performance" && (
+        <p>
+          Historical medians ·{" "}
+          <a href="/observability">Current worker and queue health</a> ·{" "}
+          <a href="/alerts">Resource warnings</a>
+        </p>
       )}
       {page === "deployments" && (
         <p>
