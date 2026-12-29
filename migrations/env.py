@@ -10,6 +10,7 @@ from factory.models import (  # noqa: F401
     dispatch,  # noqa: F401
     events,
     github,
+    operations,
     patches,
     plans,
     publications,

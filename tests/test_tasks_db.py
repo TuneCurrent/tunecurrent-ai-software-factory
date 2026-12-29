@@ -197,7 +197,7 @@ def test_tasks(case: Case, monkeypatch: pytest.MonkeyPatch) -> None:
                 await index(db, source, [(chunk("app.py", b"sample")[0], vector(1, 0))])
             async with engine.begin() as conn:
                 await conn.run_sync(migrate, "head")
-                assert await conn.scalar(text("SELECT version_num FROM alembic_version")) == "0015"
+                assert await conn.scalar(text("SELECT version_num FROM alembic_version")) == "0016"
             async with AsyncSession(engine) as db:
                 assert (await Jobs(db).runs(job.id, 10, 0))[0].id == attempt.id
                 assert len(await Jobs(db).events(job.id, 10, 0)) == 2

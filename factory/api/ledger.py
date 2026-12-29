@@ -11,6 +11,12 @@ from factory.integrations.storage import BUCKET, Conflict, Summary, client, veri
 
 router = APIRouter(route_class=Private)
 queries = {
+    "alerts": """select signal,severity,first_seen,last_seen,occurrences,acknowledged,resolved
+    from operational_alerts order by resolved nulls first,last_seen desc""",
+    "tasks": """select id,job_id,number,digest,created_at from task_revisions
+    order by created_at desc""",
+    "traces": """select created,id,phase,attempt,split_part(traceparent,'-',2) as trace
+    from maintenance_probes order by created desc""",
     "approvals": """select id,kind,state,expires,digest,
 body::jsonb->'target'->>'repository' repository,
 coalesce(body::jsonb->'target'->>'head',body::jsonb->'target'->>'source') revision,
@@ -68,6 +74,9 @@ count(*) as accepted_events,coalesce(sum(duplicates),0) as suppressed,
 @router.get("/api/ledger/{page}")
 async def ledger(
     page: Literal[
+        "alerts",
+        "tasks",
+        "traces",
         "approvals",
         "deployments",
         "observability",

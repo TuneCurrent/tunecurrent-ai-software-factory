@@ -102,3 +102,7 @@ Schema 0015 applied. PR 1 already merged externally. Do not retry. See [gate evi
 ## Day 25
 
 Factory running in kind. Synthetic rollback verified. Leave rollout-demo running. See [operations](specs/day-25.md) and [results](security/day-25-results.md).
+
+## Day 27
+
+0016 applied. Read [timeline results](security/day-27-results.md). Preserve the two historical runs. Next use synthetic evaluation fixtures only.

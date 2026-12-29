@@ -93,7 +93,7 @@ def test_workflow_db(tmp_path: Path, case: str) -> None:
         async with isolated_engine() as engine:
             async with engine.begin() as conn:
                 await conn.run_sync(migrate, "head")
-                assert await conn.scalar(text("select version_num from alembic_version")) == "0015"
+                assert await conn.scalar(text("select version_num from alembic_version")) == "0016"
             s = async_sessionmaker(engine, expire_on_commit=False)
             key = await new_task(s, manager)
             spec = specification(key.job_id, manager.policy.grants[0])

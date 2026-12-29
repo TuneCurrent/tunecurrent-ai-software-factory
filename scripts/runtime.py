@@ -23,7 +23,7 @@ async def ready(role: str) -> None:
     e = engine_for(Settings())
     try:
         async with e.connect() as c:
-            if await c.scalar(text("select version_num from alembic_version")) != "0015":
+            if await c.scalar(text("select version_num from alembic_version")) != "0016":
                 raise RuntimeError
         if role not in {"api", "poller"}:
             connection(False).ping()
@@ -84,7 +84,19 @@ def start(role: str) -> None:
         (distributed if role == "workflow" else events).main()
     elif role in ("publisher", "poller"):
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+        last_scan = 0.0
+        outage = False
         while True:
+            if role == "publisher" and time.monotonic() - last_scan >= 60:
+                from factory.operations import scan
+
+                last_scan = time.monotonic()
+                try:
+                    asyncio.run(asyncio.wait_for(scan(outage), 12))
+                    outage = False
+                except Exception:
+                    outage = True
+                    print('{"event_type":"incident_scan_unavailable"}')
             try:
                 with span("github.poll" if role == "poller" else "publisher"):
                     asyncio.run(asyncio.wait_for(tick(role), 90))

@@ -9,9 +9,9 @@ export default defineConfig({
   plugins: [react(), tailwind()],
   server: {
     proxy: {
-      "^/api/ledger/(approvals|deployments|observability|metrics|artifacts(/[a-f0-9-]{36})?|github|events|candidates)([?].*)?$":
+      "^/api/ledger/(tasks|alerts|traces|approvals|deployments|observability|metrics|artifacts(/[a-f0-9-]{36})?|github|events|candidates)([?].*)?$":
         "http://127.0.0.1:" + port,
-      "^/api/workflows(/report|/[a-fA-F0-9-]{36}(/operations)?)?([?].*)?$":
+      "^/api/workflows(/report|/[a-fA-F0-9-]{36}(/operations|/timeline)?)?([?].*)?$":
         "http://127.0.0.1:" + port,
       "^/api/(reviews(/[a-fA-F0-9-]{36})?|patches/[a-fA-F0-9-]{36}/(review-summary|diff|test-evidence))([?].*)?$":
         "http://127.0.0.1:" + port,

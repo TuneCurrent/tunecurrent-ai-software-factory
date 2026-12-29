@@ -63,3 +63,49 @@ export function useRead<T>(url: string) {
   }, [url]);
   return data;
 }
+
+export function useLive<T>(url: string) {
+  const [state, set] = useState<{
+    url: string;
+    item?: T;
+    error?: string;
+    stale?: boolean;
+  }>({ url });
+  useEffect(() => {
+    let ended = false,
+      active = false,
+      timer: number,
+      controller: AbortController | undefined;
+    async function load() {
+      if (ended || active || document.hidden) return;
+      active = true;
+      window.clearTimeout(timer);
+      controller = new AbortController();
+      const deadline = window.setTimeout(() => controller?.abort(), 8000);
+      try {
+        const item = await read<T>(url, controller.signal);
+        if (!ended) set({ url, item });
+      } catch {
+        if (!ended)
+          set((old) =>
+            old.url === url && old.item
+              ? { ...old, stale: true }
+              : { url, error: "Data unavailable" },
+          );
+      } finally {
+        window.clearTimeout(deadline);
+        active = false;
+        if (!ended) timer = window.setTimeout(load, 30000);
+      }
+    }
+    void load();
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      ended = true;
+      window.clearTimeout(timer);
+      controller?.abort();
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, [url]);
+  return state.url === url ? state : { url };
+}

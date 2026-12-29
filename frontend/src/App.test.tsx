@@ -23,7 +23,7 @@ function mount(path = "/") {
   return userEvent.setup();
 }
 it("marks simulated activity and changes the throughput period", async () => {
-  const user = mount();
+  const user = mount("/samples");
   expect(screen.getByText("Demo data")).toBeDefined();
   expect(
     screen.getByRole("heading", { name: "Factory overview" }),
@@ -35,7 +35,7 @@ it("marks simulated activity and changes the throughput period", async () => {
   );
 });
 it("combines search and status, resets and opens a job", async () => {
-  const user = mount();
+  const user = mount("/samples");
   await user.click(screen.getByRole("link", { name: "Jobs" }));
   await user.type(screen.getByLabelText("Search jobs"), "RETRY");
   expect(screen.getAllByRole("row")).toHaveLength(2);
@@ -56,7 +56,13 @@ it.each([
 ])("renders %s", (path, title) => {
   mount(path);
   expect(screen.getByRole("heading", { level: 1, name: title })).toBeDefined();
-  expect(screen.getByText("Demo data")).toBeDefined();
+  expect(
+    screen.getByText(
+      ["/agents", "/repositories", "/jobs/bad"].includes(path)
+        ? "Demo data"
+        : "Read only",
+    ),
+  ).toBeDefined();
 });
 it("provides labeled navigation and restores the theme", async () => {
   const user = mount();

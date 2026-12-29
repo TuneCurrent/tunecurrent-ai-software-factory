@@ -1,8 +1,8 @@
 import { Ledger } from "./Ledger";
-import { DurableWorkflows } from "./DurableWorkflows";
+import { DurableWorkflows, RunTimeline } from "./DurableWorkflows";
 import { WorkflowReport } from "./WorkflowReport";
 import { Reviews } from "./Reviews";
-import { FileSearch } from "lucide-react";
+import { Bot, FileSearch } from "lucide-react";
 import { describe, useHealth, type Health } from "./health";
 import { SystemHealth } from "./SystemHealth";
 import { useRef, useState, useEffect } from "react";
@@ -17,8 +17,6 @@ import {
 import {
   LayoutDashboard,
   Layers,
-  Bot,
-  GitFork,
   Workflow,
   Settings,
   Menu,
@@ -52,10 +50,11 @@ import {
 
 const pages = [
   ["Overview", "/", LayoutDashboard],
-  ["Jobs", "/jobs", Layers],
+  ["Tasks", "/tasks", Layers],
+  ["Alerts", "/alerts", Activity],
+  ["Traces", "/traces", Activity],
   ["Reviews", "/reviews", FileSearch],
-  ["Agents", "/agents", Bot],
-  ["Repositories", "/repositories", GitFork],
+
   ["Workflows", "/workflows", Workflow],
   ["Artifacts", "/artifacts", Box],
   ["GitHub", "/github", GitBranch],
@@ -106,11 +105,13 @@ export default function App() {
   const { pathname } = useLocation();
   const title =
     pages.find(([, path]) => path === pathname)?.[0] ??
-    (pathname.startsWith("/jobs/")
-      ? "Job details"
-      : pathname.startsWith("/reviews/")
-        ? "Code review"
-        : "Not found");
+    (pathname.startsWith("/workflows/")
+      ? "Workflow timeline"
+      : pathname.startsWith("/jobs/")
+        ? "Job details"
+        : pathname.startsWith("/reviews/")
+          ? "Code review"
+          : "Not found");
   useEffect(() => {
     document.title = title + " · TuneCurrent";
     document.querySelector("main")?.focus({ preventScroll: true });
@@ -140,17 +141,8 @@ export default function App() {
             Software Factory <ChevronRight />
           </span>
           {title}
-          {pathname.startsWith("/reviews") ||
-          [
-            "/workflows",
-            "/artifacts",
-            "/github",
-            "/events",
-            "/candidates",
-            "/approvals",
-            "/deployments",
-            "/observability",
-          ].includes(pathname) ? (
+          {!["/samples", "/agents", "/repositories"].includes(pathname) &&
+          !pathname.startsWith("/jobs") ? (
             <span className="demo">Read only</span>
           ) : (
             <span className="demo">
@@ -171,6 +163,9 @@ export default function App() {
         <main id="content" tabIndex={-1}>
           <Routes>
             {[
+              "tasks",
+              "alerts",
+              "traces",
               "artifacts",
               "github",
               "events",
@@ -187,6 +182,8 @@ export default function App() {
             ))}
             <Route path="/reviews/:id?" element={<Reviews key={pathname} />} />
             <Route path="/" element={<Overview />} />
+            <Route path="/samples" element={<Overview samples />} />
+            <Route path="/workflows/:id" element={<RunTimeline />} />
             <Route path="/jobs" element={<Jobs />} />
             <Route path="/jobs/:id" element={<Details />} />
             <Route path="/agents" element={<Directory kind="Agents" />} />
@@ -208,10 +205,6 @@ export default function App() {
                       <WorkflowReport />
                     </details>
                   </>
-                  <details className="mt-8">
-                    <summary className="cursor-pointer">Demo data</summary>
-                    <Timeline />
-                  </details>
                 </>
               }
             />
@@ -225,8 +218,8 @@ export default function App() {
                   </p>
                   <SettingsStatus />
                   <Card>
-                    <h2>Integrations</h2>GitHub and storage settings are not
-                    connected.
+                    <h2>Integrations</h2>See GitHub and Artifacts for verified
+                    connection records.
                   </Card>
                 </>
               }
@@ -636,7 +629,7 @@ function Distribution() {
     </Card>
   );
 }
-function Overview() {
+function Overview({ samples = false }: { samples?: boolean }) {
   const health = useHealth();
   const [expanded, show] = useState(false);
   return (
@@ -652,22 +645,36 @@ function Overview() {
           </>
         )}
       </details>
-      <h2 className="mb-3">Engineering activity · Demo data</h2>
-      <Metrics />
-      <div className="panels">
-        <Throughput />
-        <Distribution />
-        <Card className="listing">
-          <div className="row">
-            <h2>Recent jobs</h2>
-            <Link to="/jobs">
-              View all <ArrowRight />
-            </Link>
+      {!samples ? (
+        <div className="ledger">
+          <p>
+            <Link to="/workflows">Workflow timelines</Link> ·{" "}
+            <Link to="/alerts">Operational alerts</Link> ·{" "}
+            <Link to="/tasks">Task revisions</Link>
+          </p>
+          <Model health={health} />
+        </div>
+      ) : (
+        <>
+          <Link to="/jobs">Jobs</Link>
+          <h2 className="mb-3">Engineering activity · Demo data</h2>
+          <Metrics />
+          <div className="panels">
+            <Throughput />
+            <Distribution />
+            <Card className="listing">
+              <div className="row">
+                <h2>Recent jobs</h2>
+                <Link to="/jobs">
+                  View all <ArrowRight />
+                </Link>
+              </div>
+              <JobTable rows={jobs.slice(0, 4)} />
+            </Card>
+            <Model health={health} />
           </div>
-          <JobTable rows={jobs.slice(0, 4)} />
-        </Card>
-        <Model health={health} />
-      </div>
+        </>
+      )}
     </>
   );
 }

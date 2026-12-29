@@ -65,7 +65,7 @@ it("loads independent same-origin checks, keeping demo activity labeled", async 
   ]);
   for (const text of ["Healthy", "Ready", "Available", "Installed"])
     expect(panel.getByText(text)).toBeDefined();
-  expect(screen.getByText("Engineering activity · Demo data")).toBeDefined();
+  expect(screen.queryByText("Engineering activity · Demo data")).toBeNull();
 });
 it("isolates errors and recovers on manual refresh", async () => {
   healthy();

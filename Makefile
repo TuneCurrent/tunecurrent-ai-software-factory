@@ -207,3 +207,7 @@ monitoring-prometheus:
 	$(KUBE) -n factory-monitoring port-forward --address=127.0.0.1 svc/prometheus 19090:9090
 factory-kind-test:
 	FACTORY_KIND_ACCEPTANCE=1 $(BIN)/python -m pytest -q tests/test_kind_live.py
+
+.PHONY: timeline-verify alerts-verify
+timeline-verify alerts-verify:
+	$(BIN)/python -m scripts.incidents

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useLive } from "./read";
+import { useState } from "react";
 type Row = Record<string, string>;
 function Inspect({ id }: { id: string }) {
   const [result, set] = useState("");
@@ -26,26 +27,26 @@ function Inspect({ id }: { id: string }) {
   );
 }
 export function Ledger({ page }: { page: string }) {
-  const [rows, set] = useState<Row[] | null>();
   const [offset, move] = useState(0);
-  useEffect(() => {
-    let active = true;
-    fetch("/api/ledger/" + page + "?offset=" + offset, { cache: "no-store" })
-      .then(async (r) => {
-        if (!r.ok) throw Error();
-        const data = await r.json();
-        if (active) set(Array.isArray(data) ? data : null);
-      })
-      .catch(() => {
-        if (active) set(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [page, offset]);
+  const timeline = page.startsWith("timeline/");
+  const url = timeline
+    ? "/api/workflows/" + page.slice(9) + "/timeline"
+    : "/api/ledger/" + page;
+  const { item, error, stale } = useLive<Row[]>(url + "?offset=" + offset);
+  const rows = Array.isArray(item) ? item : error || item ? null : undefined;
+  const headings: Record<string, string> = {
+    alerts: "Operational alerts",
+    tasks: "Task revisions",
+    traces: "Maintenance traces",
+  };
   return (
     <section className="ledger">
-      {page === "metrics" ? (
+      {stale && <p role="alert">Stale data · last successful observation</p>}
+      {timeline ? (
+        <h2>Event history</h2>
+      ) : headings[page] ? (
+        <h1>{headings[page]}</h1>
+      ) : page === "metrics" ? (
         <h2>Integration activity</h2>
       ) : (
         <h1>
@@ -114,7 +115,18 @@ export function Ledger({ page }: { page: string }) {
                 </div>
               ))}
             </dl>
-            {row.reference && <Inspect id={row.reference} />}
+            {row.trace &&
+              /^[0-9a-f]{32}$/.test(row.trace) &&
+              location.port === "18080" && (
+                <p>
+                  <a href={"http://127.0.0.1:16686/trace/" + row.trace}>
+                    Inspect trace
+                  </a>
+                </p>
+              )}
+            {page === "artifacts" && row.reference && (
+              <Inspect id={row.reference} />
+            )}
           </article>
         ))
       )}

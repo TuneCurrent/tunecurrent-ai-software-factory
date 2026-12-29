@@ -1,13 +1,19 @@
 import { Operations } from "./Operations";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useParams } from "react-router";
 import { Database, ShieldCheck } from "lucide-react";
-import { useRead } from "./read";
+import { Ledger } from "./Ledger";
+import { useRead, useLive } from "./read";
 import { Card } from "./components/ui/card";
 import "./workflow.css";
 
 type Detail = {
-  task: { repository: string; number: number; revision: { id: string } };
+  task: {
+    base_sha: string;
+    repository: string;
+    number: number;
+    revision: { id: string };
+  };
   lease: string;
   epoch: number;
   heartbeat: string;
@@ -67,6 +73,9 @@ export function DurableWorkflows() {
               ))}
             </select>
           </label>
+          <p>
+            <Link to={"/workflows/" + id}>Open timeline</Link>
+          </p>
           <Workflow key={id} id={id} />
         </>
       ) : (
@@ -76,9 +85,11 @@ export function DurableWorkflows() {
   );
 }
 function Workflow({ id }: { id: string }) {
-  const { item: d, error } = useRead<Detail>(
-    "/api/workflows/" + encodeURIComponent(id),
-  );
+  const {
+    item: d,
+    error,
+    stale,
+  } = useLive<Detail>("/api/workflows/" + encodeURIComponent(id));
   if (error) return <p role="alert">{error}</p>;
   if (!d) return <p role="status">Checking persisted checkpoints…</p>;
   const s = d.summary?.state;
@@ -94,6 +105,13 @@ function Workflow({ id }: { id: string }) {
           <h2>{d.task.repository}</h2>
           <span className="rv-chip">Revision {d.task.number}</span>
         </div>
+        {stale && <p role="alert">Stale data · last successful observation</p>}
+        <p>
+          Source {d.task.base_sha} · Task {d.task.revision.id}
+        </p>
+        {d.status.startsWith("waiting") && (
+          <p>Operator review required on the trusted host.</p>
+        )}
         <h3 className="wf-title">
           {d.recovery_required ? "Recovery required" : label(d.status)}
         </h3>
@@ -178,5 +196,17 @@ function Workflow({ id }: { id: string }) {
         </ol>
       </Card>
     </>
+  );
+}
+
+export function RunTimeline() {
+  const { id = "" } = useParams();
+  if (!/^[a-f0-9-]{36}$/.test(id)) return <p>Invalid workflow</p>;
+  return (
+    <div className="rv wf durable">
+      <h1>Workflow timeline</h1>
+      <Workflow id={id} key={id} />
+      <Ledger key={"events" + id} page={"timeline/" + id} />
+    </div>
   );
 }

@@ -10,17 +10,15 @@ it.each(["github", "events", "candidates", "artifacts"])(
   async (page) => {
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue(
-          Response.json([
-            {
-              status: "pending_review",
-              title: "<script>canary</script>",
-              duplicates: "2",
-            },
-          ]),
-        ),
+      vi.fn().mockResolvedValue(
+        Response.json([
+          {
+            status: "pending_review",
+            title: "<script>canary</script>",
+            duplicates: "2",
+          },
+        ]),
+      ),
     );
     render(<Ledger page={page} />);
     await screen.findByText("pending_review");
@@ -43,4 +41,20 @@ it.each([412, 503])("fails closed on %i", async (status) => {
   await screen.findByText(
     status === 412 ? "Integrity check failed" : "Storage unavailable",
   );
+});
+it("retains a stale observation after interruption and recovers", async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json([{ signal: "worker_stale" }]))
+    .mockRejectedValueOnce(Error())
+    .mockResolvedValueOnce(Response.json([{ signal: "resolved" }]));
+  vi.stubGlobal("fetch", fetcher);
+  render(<Ledger page="alerts" />);
+  await screen.findByText("worker_stale");
+  fireEvent(document, new Event("visibilitychange"));
+  await screen.findByRole("alert");
+  expect(screen.getByText("worker_stale")).toBeTruthy();
+  fireEvent(document, new Event("visibilitychange"));
+  await screen.findByText("resolved");
+  expect(screen.queryByRole("alert")).toBeNull();
 });

@@ -61,9 +61,11 @@ it.each(["active", "expired", "released"])(
       await screen.findByText("Lease " + lease + " · Epoch 4"),
     ).toBeDefined();
     expect(screen.getByText("Reconciled and reused · artifact")).toBeDefined();
-    expect(screen.getByRole("link").getAttribute("href")).toBe(
-      "/reviews/immutable",
-    );
+    expect(
+      screen
+        .getByRole("link", { name: "Open advisory review" })
+        .getAttribute("href"),
+    ).toBe("/reviews/immutable");
     expect(container.querySelector("script,button")).toBeNull();
     if (lease === "expired") {
       expect(screen.getByText(/Ambiguous inference/)).toBeDefined();

@@ -211,3 +211,7 @@ All five application roles, four monitoring pods and the synthetic staging
 workload verified. Live Qwen4 and distributed trace succeeded. See
 [results](security/day-26-results.md) for 988 checks and limitations.
 Keep the external merge distinct from operator authorization.
+
+## Day 27
+
+0016 applied. Read [timeline results](security/day-27-results.md). Preserve the two historical runs. Next use synthetic evaluation fixtures only.

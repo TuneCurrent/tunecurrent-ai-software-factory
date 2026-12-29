@@ -128,3 +128,13 @@ async def workflow(db: DB, workflow: UUID) -> Detail:
 @router.get("/workflows/{workflow}/operations")
 async def operations(db: DB, workflow: UUID) -> Monitor:
     return await monitor(db, workflow)
+
+
+@router.get("/workflows/{workflow}/timeline")
+async def timeline(db: DB, workflow: UUID, offset: Offset = 0) -> list[dict[str, str]]:
+    from sqlalchemy import text
+
+    from factory.operations import TIMELINE
+
+    rows = await db.execute(text(TIMELINE), dict(w=workflow, off=offset))
+    return [{k: str(v) for k, v in r.items() if v is not None} for r in rows.mappings()]
